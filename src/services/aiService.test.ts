@@ -213,9 +213,18 @@ describe("TranslationService.resolveModel (owner.aiModel → env.AI_MODEL → de
   });
 
   it("uses the owner's configured aiModel when one is set", async () => {
+    jest.spyOn(TranslationService, "usesOpenRouter").mockReturnValue(true);
     jest.spyOn(svc, "getOwnerModel").mockResolvedValue("meta-llama/llama-3.1-405b:free");
 
     expect(await TranslationService.resolveModel()).toBe("meta-llama/llama-3.1-405b:free");
+  });
+
+  it("ignores the owner's aiModel (an OpenRouter id) when AI_BASE_URL points at another provider", async () => {
+    jest.spyOn(TranslationService, "usesOpenRouter").mockReturnValue(false);
+    jest.spyOn(svc, "getOwnerModel").mockResolvedValue("meta-llama/llama-3.1-405b:free");
+
+    expect(await TranslationService.resolveModel()).toBe(env.AI_MODEL);
+    expect(await TranslationService.resolveOpenRouterModel()).toBe("meta-llama/llama-3.1-405b:free");
   });
 
   it("falls back to env.AI_MODEL (which itself defaults to the hardcoded free Gemma model) when the owner has no aiModel configured", async () => {
