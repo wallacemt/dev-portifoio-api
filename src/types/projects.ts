@@ -7,12 +7,12 @@ export interface CreateProject {
   description: string;
   techs: string[];
   screenshots: string[];
-  deployment?: string;
-  backend?: string;
-  frontend?: string;
+  deployment?: string | null;
+  backend?: string | null;
+  frontend?: string | null;
   videos?: string[];
   previewImage: string;
-  logoUrl?: string;
+  logoUrl?: string | null;
   lastUpdate: Date;
   ownerId: string;
 }

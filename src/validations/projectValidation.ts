@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { originalCloudinary } from "../utils/cloudinaryTransform";
 import { isValidYoutubeUrl } from "../utils/youtubeUrl";
+import { clearable } from "./clearable";
 
+const image = (message: string) => z.string().url({ message }).transform(originalCloudinary);
 const MAX_VIDEOS = 5;
 
 export const projectSchema = z.object({
@@ -20,12 +23,12 @@ export const projectSchema = z.object({
         .max(50, { message: "A tecnologia deve ter no máximo 50 caracteres" })
     )
     .min(1, { message: "O projeto deve ter pelo menos uma tecnologia" }),
-  screenshots: z.array(z.string().url({ message: "A URL da imagem deve ser valida" })),
-  deployment: z.string().url({ message: "A URL do deploy deve ser valida" }).optional(),
-  backend: z.string().url({ message: "A URL do backend deve ser valida" }).optional(),
-  frontend: z.string().url({ message: "A URL do frontend deve ser valida" }).optional(),
-  previewImage: z.string().url({ message: "A URL da imagem de preview deve ser valida" }),
-  logoUrl: z.string().url({ message: "A URL do logo deve ser valida" }).optional(),
+  screenshots: z.array(image("A URL da imagem deve ser valida")),
+  deployment: clearable(z.string().url({ message: "A URL do deploy deve ser valida" })),
+  backend: clearable(z.string().url({ message: "A URL do backend deve ser valida" })),
+  frontend: clearable(z.string().url({ message: "A URL do frontend deve ser valida" })),
+  previewImage: image("A URL da imagem de preview deve ser valida"),
+  logoUrl: clearable(image("A URL do logo deve ser valida")),
   videos: z
     .array(
       z.string().refine(isValidYoutubeUrl, {
@@ -35,7 +38,7 @@ export const projectSchema = z.object({
     .max(MAX_VIDEOS, { message: `O projeto pode ter no máximo ${MAX_VIDEOS} vídeos` })
     .optional()
     .default([]),
-  lastUpdate: z.date().optional(),
+  lastUpdate: z.date().default(() => new Date()),
   ownerId: z.string().min(1, { message: "o id do owner deve ser valido" }),
 
 });

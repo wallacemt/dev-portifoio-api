@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clearable } from "./clearable";
 
 export const badgeSchema = z.object({
   title: z.string().min(3, "Título deve ter no mínimo 3 caracteres"),
@@ -9,7 +10,7 @@ export const badgeSchema = z.object({
     required_error: "Data de emissão é obrigatória",
     invalid_type_error: "Data de emissão inválida",
   }),
-  badgeUrl: z.string().url("URL do badge inválida").optional(),
+  badgeUrl: clearable(z.string().url("URL do badge inválida")),
   ownerId: z.string().min(1, "ID do proprietário é obrigatório"),
 });
 
@@ -23,7 +24,7 @@ export const badgeSchemaOptional = z.object({
       invalid_type_error: "Data de emissão inválida",
     })
     .optional(),
-  badgeUrl: z.string().url("URL do badge inválida").optional(),
+  badgeUrl: clearable(z.string().url("URL do badge inválida")).optional(),
 });
 
 export const CERTIFICATION_STATUS = ["obtained", "in_progress", "planned"] as const;

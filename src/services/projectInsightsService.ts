@@ -2,6 +2,7 @@ import type { project } from "@prisma/client";
 import { env } from "../env";
 import { prisma } from "../prisma/prismaClient";
 import type { AnalyticsFilters } from "../types/analytics";
+import { galleryOf, originalCloudinary } from "../utils/cloudinaryTransform";
 import { Exception } from "../utils/exception";
 import { resolvePublicPage } from "../utils/publicUrl";
 import type { ProjectCaptureInput, ProjectUmamiInput } from "../validations/projectInsightsValidation";
@@ -113,6 +114,9 @@ export class ProjectInsightsService {
     const configured = isUmamiConfigured();
     return {
       ...row,
+      previewImage: originalCloudinary(row.previewImage),
+      logoUrl: row.logoUrl && originalCloudinary(row.logoUrl),
+      screenshots: galleryOf(row),
       umami: {
         configured,
         websiteId: row.umamiWebsiteId,

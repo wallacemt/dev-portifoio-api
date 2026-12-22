@@ -4,7 +4,7 @@ export interface BadgeAddRequest {
   imageUrl: string;
   issuer: string;
   issueDate: Date;
-  badgeUrl?: string;
+  badgeUrl?: string | null;
   ownerId: string;
 }
 
@@ -17,7 +17,7 @@ export interface Badge {
   imageUrl: string;
   issuer: string;
   issueDate: Date;
-  badgeUrl?: string;
+  badgeUrl?: string | null;
   ownerId: string;
   createdAt: Date;
 }

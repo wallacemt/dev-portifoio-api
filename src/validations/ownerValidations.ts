@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { originalCloudinary } from '../utils/cloudinaryTransform';
 
 export const ownerSchema = z.object({
   name: z
@@ -17,7 +18,7 @@ export const ownerSchema = z.object({
     .min(8, { message: 'A senha deve ter pelo menos 8 caracteres' })
     .max(50, { message: 'A senha deve ter no máximo 50 caracteres' }),
 
-  avatar: z.string().optional(),
+  avatar: z.string().transform(originalCloudinary).optional(),
 
   about: z
     .string()

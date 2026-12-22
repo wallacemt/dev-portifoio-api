@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clearable } from "./clearable";
 
 export const EXPERIENCE_TYPES = ["freelance", "job", "internship", "volunteer", "project"] as const;
 export const EXPERIENCE_MODALITIES = ["remote", "hybrid", "onsite"] as const;
@@ -6,8 +7,6 @@ export const EXPERIENCE_MODALITIES = ["remote", "hybrid", "onsite"] as const;
 const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const month = (label: string) =>
   z.string({ required_error: `${label} é obrigatório` }).regex(YEAR_MONTH, `${label} deve estar no formato AAAA-MM`);
-/** "" e null limpam o campo. */
-const clearable = <T extends z.ZodTypeAny>(schema: T) => z.preprocess((value) => (value ? value : null), schema.nullable());
 
 export const experienceFields = z
   .object({

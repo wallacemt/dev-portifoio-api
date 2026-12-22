@@ -7,7 +7,13 @@ import type { CreateProject, Project, ProjectFilter, ProjectWhere, UpdateProjec 
 import { Exception } from "../utils/exception";
 import { projectSchema, projectSchemaOptional } from "../validations/projectValidation";
 
-import { optimizeCloudinary } from "../utils/cloudinaryTransform";
+import { galleryOf, optimizeCloudinary } from "../utils/cloudinaryTransform";
+
+/** A listagem põe a capa no início das capturas; o formulário que a leu não pode gravá-la como captura. */
+function withoutCover<T extends { previewImage?: string; screenshots?: string[] }>(project: T): T {
+  const { previewImage, screenshots } = project;
+  return previewImage && screenshots ? { ...project, screenshots: galleryOf({ previewImage, screenshots }) } : project;
+}
 
 export class ProjectService {
   private projectRepository = new ProjectRepository();
@@ -92,7 +98,7 @@ export class ProjectService {
         const skills = await this.projectRepository.findHabilitiesWhereProject(project.id, ownerId);
         const reorderedScreenshots = [
           optimizeCloudinary(project.previewImage),
-          ...project.screenshots.filter((img) => img !== project.previewImage).map((img) => optimizeCloudinary(img)),
+          ...galleryOf(project).map(optimizeCloudinary),
         ];
 
         return {
@@ -149,16 +155,7 @@ export class ProjectService {
 
   async createProject(project: CreateProject): Promise<Project> {
     try {
-      const projectData: CreateProject = {
-        ...project,
-        backend: project.backend?.length ? project.backend : undefined,
-        deployment: project.deployment?.length ? project.deployment : undefined,
-        frontend: project.frontend?.length ? project.frontend : undefined,
-      };
-      // videos is validated explicitly here (rather than relying on the ...project
-      // spread above) so a future edit to projectData can't silently drop it.
-      const validated = projectSchema.parse({ ...projectData, videos: project.videos });
-      const res = await this.projectRepository.createProject({ ...project, videos: validated.videos });
+      const res = await this.projectRepository.createProject(withoutCover(projectSchema.parse(project)));
       await enqueueTranslation("project", res.id, res);
       return this.withLegacyPreviewVideoUrl(res as Project);
     } catch (e) {
@@ -173,14 +170,8 @@ export class ProjectService {
     if (!projectId || projectId === ":id") throw new Exception("ID do projeto invalido", 400);
     if (!(await this.projectRepository.findProjectById(projectId))) throw new Exception("Projeto não encontrado", 404);
     try {
-      const projectData: UpdateProjec = {
-        ...project,
-        backend: project.backend?.length ? project.backend : undefined,
-        deployment: project.deployment?.length ? project.deployment : undefined,
-        frontend: project.frontend?.length ? project.frontend : undefined,
-      };
-      projectSchemaOptional.parse(projectData);
-      const updated = await this.projectRepository.updateProject(projectData, projectId);
+      const { ownerId: _fixed, ...data } = projectSchemaOptional.parse(project);
+      const updated = await this.projectRepository.updateProject(withoutCover(data), projectId);
       await enqueueTranslation("project", updated.id, updated);
       return this.withLegacyPreviewVideoUrl(updated as Project);
     } catch (e) {

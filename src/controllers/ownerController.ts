@@ -6,6 +6,7 @@ import type {
 
 } from '../types/owner';
 
+import { AdminOverviewService } from '../services/adminOverviewService';
 import { PricingService } from '../services/pricingService';
 import errorFilter from '../utils/isCustomError';
 
@@ -20,6 +21,7 @@ export class OwnerController {
    routerPublic: Router;
   private ownerService: OwnerService = new OwnerService();
   private pricingService = new PricingService();
+  private overviewService = new AdminOverviewService();
 
   constructor() {
     this.routerPrivate = Router();
@@ -40,6 +42,8 @@ export class OwnerController {
     this.routerPrivate.put('/update', this.update.bind(this));
     this.routerPrivate.post('/set-secret-word', this.postSecretWord.bind(this));
     this.routerPrivate.get('/analysis', this.getOwnerAnalysis.bind(this));
+    this.routerPrivate.get('/overview', this.getOverview.bind(this));
+    this.routerPrivate.get('/project-visits', this.getProjectVisits.bind(this));
     this.routerPrivate.get('/pricing', this.getPricing.bind(this));
     this.routerPrivate.put('/pricing', this.updatePricing.bind(this));
     this.routerPrivate.put('/pricing/reviewed', this.markPricingReviewed.bind(this));
@@ -113,6 +117,22 @@ export class OwnerController {
     try {
       const analysis = await this.ownerService.getOwnerAnalysis(req.userId);
       res.status(200).json(analysis);
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getOverview(req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.overviewService.getOverview(req.userId));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getProjectVisits(req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.overviewService.getProjectVisits(req.userId));
     } catch (error) {
       errorFilter(error, res);
     }

@@ -50,12 +50,7 @@ export class BadgeService {
 
   async addBadge(badge: BadgeAddRequest) {
     try {
-      const badgeData: BadgeAddRequest = {
-        ...badge,
-        badgeUrl: badge.badgeUrl?.length ? badge.badgeUrl : undefined,
-      };
-      badgeSchema.parse(badgeData);
-      const created = await this.badgeRepository.addBadge(badgeData);
+      const created = await this.badgeRepository.addBadge(badgeSchema.parse(badge));
       await enqueueTranslation("badge", created.id, created);
       return created;
     } catch (e) {
@@ -80,10 +75,8 @@ export class BadgeService {
       const badgeData: BadgeUpdate = {
         ...badge,
         issueDate: badge.issueDate && new Date(badge.issueDate),
-        badgeUrl: badge.badgeUrl?.length ? badge.badgeUrl : undefined,
       };
-      badgeSchemaOptional.parse(badgeData);
-      const updated = await this.badgeRepository.updateBadge(badgeData, badgeId);
+      const updated = await this.badgeRepository.updateBadge(badgeSchemaOptional.parse(badgeData), badgeId);
       await enqueueTranslation("badge", updated.id, updated);
       return updated;
     } catch (e) {

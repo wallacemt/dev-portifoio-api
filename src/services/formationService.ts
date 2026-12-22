@@ -39,12 +39,7 @@ export class FormationService {
 
   async addFormation(formation: FormationAddRequest) {
     try {
-      const formationData: FormationAddRequest = {
-        ...formation,
-        certificationUrl: formation.certificationUrl?.length ? formation.certificationUrl : undefined,
-      };
-      formationSchema.parse(formationData);
-      const created = await this.formationRepository.addFormation(formationData);
+      const created = await this.formationRepository.addFormation(formationSchema.parse(formation));
       await enqueueTranslation("formation", created.id, created);
       return created;
     } catch (e) {
@@ -68,10 +63,9 @@ export class FormationService {
         ...formation,
         initialDate: formation.initialDate && new Date(formation.initialDate),
         endDate: formation.endDate && new Date(formation.endDate),
-        certificationUrl: formation.certificationUrl?.length ? formation.certificationUrl : undefined,
       };
-      formationSchemaOptional.parse(formationData);
-      const updated = await this.formationRepository.updateFormation(formationData, formationId);
+      const { ownerId: _fixed, ...data } = formationSchemaOptional.parse(formationData);
+      const updated = await this.formationRepository.updateFormation(data, formationId);
       await enqueueTranslation("formation", updated.id, updated);
       return updated;
     } catch (e) {

@@ -322,3 +322,22 @@ paths:
           description: Token de autenticação ausente ou inválido
         '503':
           description: OPENROUTER_API_KEY não configurada no ambiente
+  /owner/private/overview:
+    get:
+      tags: [Owner]
+      summary: Pendências do painel (contatos novos, projetos incompletos, hero, traduções)
+      security:
+        - bearerAuth: []
+      responses:
+        '200': { description: "`{ newLeads, projects, heroMissing, translations, overdueCertifications, pricingReviewDue }`" }
+        '401': { description: Token de autenticação ausente ou inválido }
+  /owner/private/project-visits:
+    get:
+      tags: [Owner]
+      summary: Visitantes dos últimos 30 dias por projeto
+      description: Projetos sem Umami, ou cuja consulta falhou, não aparecem no resultado.
+      security:
+        - bearerAuth: []
+      responses:
+        '200': { description: "`{ [projectId]: visitantes }`" }
+        '401': { description: Token de autenticação ausente ou inválido }
