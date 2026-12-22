@@ -40,6 +40,14 @@ const envSchema = z.object({
   YOUTUBE_CHANNEL_ID: z.string().default("UCc5-Z-P3VOhC8_bR_F3TOkw"),
   YOUTUBE_UPLOADS_PLAYLIST_ID: z.string().default("UUc5-Z-P3VOhC8_bR_F3TOkw"),
   YOUTUBE_API_KEY: z.string().trim().min(1),
+  // Leads (ADR-04/ADR-19). Sem as três chaves, /leads responde 503 e nada é
+  // gravado em claro — o resto da API continua no ar.
+  TURNSTILE_SECRET_KEY: z.string().optional(),
+  TURNSTILE_ALLOWED_HOSTNAMES: z.string().default("wallacedev.com.br"),
+  LEAD_ENCRYPTION_KEYS: z.string().optional(),
+  LEAD_ENCRYPTION_KEY_ID: z.string().default("k1"),
+  LEAD_HMAC_KEY: z.string().optional(),
+  LEAD_RETENTION_DAYS: z.coerce.number().int().positive().default(365),
   // OpenRouter's free-tier daily cap is per-account (depends on account credit —
   // ~50/day under $10, ~1000/day above it), so it must be changeable without a
   // redeploy (ADR-07).

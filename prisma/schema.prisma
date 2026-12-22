@@ -29,6 +29,7 @@ model owner {
   heroHighlightCaption String?
   manifesto            String?
   responseTimeHours    Int?
+  pricing              OwnerPricing?
 }
 
 type OwnerAvailability {
@@ -41,6 +42,103 @@ type OwnerHeroHighlight {
   before    String
   after     String
   projectId String?
+}
+
+// Faixas de orçamento (ADR-20). Ausente = baseline em pricingService.
+type OwnerPricing {
+  budgetRanges         OwnerBudgetRanges
+  lastMarketReview     DateTime
+  reviewIntervalDays   Int
+  lastReviewReminderAt DateTime?
+  sources              String[]
+}
+
+type OwnerBudgetRanges {
+  BRL BudgetRange[]
+  USD BudgetRange[]
+}
+
+type BudgetRange {
+  key String // r1 | r2 | r3 | r4
+  min Int? // null em r1
+  max Int? // null em r4
+}
+
+// Campos marcados [cifrado] guardam "v1:<keyId>:<iv>:<tag>:<ct>" (ADR-19,
+// utils/fieldCrypto.ts). Só o leadRepository lê ou escreve este model.
+model lead {
+  id                   String              @id @default(auto()) @map("_id") @db.ObjectId
+  kind                 String // project | recruiter
+  name                 String // [cifrado]
+  email                String // [cifrado]
+  emailHash            String // HMAC-SHA256 do e-mail normalizado
+  phone                String? // [cifrado]
+  preferredChannel     String? // email | whatsapp
+  company              String? // [cifrado]
+  serviceId            String?             @db.ObjectId
+  serviceTitle         String?
+  serviceOther         String? // [cifrado]
+  serviceIdPrefilled   Boolean             @default(false)
+  description          String? // [cifrado]
+  jobUrl               String? // [cifrado]
+  message              String? // [cifrado]
+  stage                String?
+  deadline             String?
+  budgetRange          String?
+  currency             String?
+  budgetSnapshot       LeadBudgetSnapshot?
+  techs                String[]            @default([])
+  techsOther           String? // [cifrado]
+  integrations         String[]            @default([])
+  integrationsOther    String? // [cifrado]
+  hasInfra             String?
+  materials            String[]            @default([])
+  materialsUrl         String? // [cifrado]
+  notes                String? // [cifrado]
+  enrichedAt           DateTime?
+  enrichTokenHash      String? // sha256; anulado após o uso
+  enrichTokenExpiresAt DateTime?
+  language             String
+  sourcePath           String
+  referrerOrigin       String? // [cifrado]
+  utmSource            String?
+  utmMedium            String?
+  utmCampaign          String?
+  privacyNoticeVersion String
+  spamCheck            String              @default("passed") // passed | unverified
+  status               String              @default("new") // new | seen | replied | archived
+  archivedReason       String? // spam | no_fit | other
+  seenAt               DateTime?
+  repliedAt            DateTime?
+  archivedAt           DateTime?
+  // Outbox de notificação (ADR-01), consumido pela fase F2-B2.
+  notifyStatus         String              @default("pending") // pending | sent | failed
+  notifyAttempts       Int                 @default(0)
+  notifyNextAt         DateTime            @default(now())
+  notifyClaimedAt      DateTime?
+  notifyLastError      String?
+  ownerEmailSentAt     DateTime?
+  ownerEmailId         String?
+  enrichNotifyPending  Boolean             @default(false)
+  enrichEmailSentAt    DateTime?
+  confirmationSentAt   DateTime?
+  purgeAfter           DateTime
+  retainedUntil        DateTime?
+  ownerId              String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@index([notifyStatus, notifyNextAt])
+  @@index([purgeAfter])
+  @@index([emailHash, createdAt])
+  @@index([enrichTokenHash])
+}
+
+type LeadBudgetSnapshot {
+  currency String
+  min      Int?
+  max      Int?
 }
 
 model project {

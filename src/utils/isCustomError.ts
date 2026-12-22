@@ -7,7 +7,7 @@ function isCustomException(error: unknown): error is Exception {
 
 export default function errorFilter(error: unknown, res: Response) {
   if (isCustomException(error)) {
-    res.status(error.status).json({ error: error.message });
+    res.status(error.status).json({ error: error.message, ...error.details });
   } else {
     // Always logged, prod included: devDebugger is a no-op in production,
     // and an unhandled 500 with no trace anywhere is undebuggable.

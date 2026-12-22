@@ -6,6 +6,7 @@ import type {
 
 } from '../types/owner';
 
+import { PricingService } from '../services/pricingService';
 import errorFilter from '../utils/isCustomError';
 
 /**
@@ -18,6 +19,7 @@ export class OwnerController {
    routerPrivate: Router;
    routerPublic: Router;
   private ownerService: OwnerService = new OwnerService();
+  private pricingService = new PricingService();
 
   constructor() {
     this.routerPrivate = Router();
@@ -38,6 +40,9 @@ export class OwnerController {
     this.routerPrivate.put('/update', this.update.bind(this));
     this.routerPrivate.post('/set-secret-word', this.postSecretWord.bind(this));
     this.routerPrivate.get('/analysis', this.getOwnerAnalysis.bind(this));
+    this.routerPrivate.get('/pricing', this.getPricing.bind(this));
+    this.routerPrivate.put('/pricing', this.updatePricing.bind(this));
+    this.routerPrivate.put('/pricing/reviewed', this.markPricingReviewed.bind(this));
     this.routerPrivate.get('/ai-config', this.getAiConfig.bind(this));
     this.routerPrivate.patch('/ai-config', this.updateAiConfig.bind(this));
   }
@@ -108,6 +113,30 @@ export class OwnerController {
     try {
       const analysis = await this.ownerService.getOwnerAnalysis(req.userId);
       res.status(200).json(analysis);
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getPricing(req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.pricingService.getPricing(req.userId));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async updatePricing(req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.pricingService.updatePricing(req.userId, req.body));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async markPricingReviewed(req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.pricingService.markReviewed(req.userId));
     } catch (error) {
       errorFilter(error, res);
     }
