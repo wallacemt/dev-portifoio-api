@@ -267,6 +267,7 @@ model mcpToken {
   prefix     String // primeiros caracteres, para o dono reconhecer na lista
   tokenHash  String    @unique // sha256
   scope      String // read | write
+  leads      Boolean? // acesso aos contatos recebidos; ausente = não
   expiresAt  DateTime?
   lastUsedAt DateTime?
   ownerId    String

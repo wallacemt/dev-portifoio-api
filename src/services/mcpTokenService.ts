@@ -14,12 +14,15 @@ export type McpScope = "read" | "write";
 export interface McpIdentity {
   ownerId: string;
   scope: McpScope;
+  /** Contatos são dados pessoais: só com permissão explícita no token. */
+  leads: boolean;
 }
 
 const createSchema = z
   .object({
     name: z.string({ required_error: "Dê um nome ao token" }).trim().min(1, "Dê um nome ao token").max(60),
     scope: z.enum(["read", "write"]),
+    leads: z.boolean().default(false),
     expiresInDays: z.number().int().min(1).max(365).nullish(),
   })
   .strict();
@@ -42,12 +45,13 @@ export class McpTokenService {
     if ((await prisma.mcpToken.count({ where: { ownerId } })) >= MAX_TOKENS) {
       throw new Exception(`Limite de ${MAX_TOKENS} tokens atingido; revogue um antes de criar outro`, 409);
     }
-    const { name, scope, expiresInDays } = parsed.data;
+    const { name, scope, leads, expiresInDays } = parsed.data;
     const token = PREFIX + randomBytes(32).toString("base64url");
     const created = await prisma.mcpToken.create({
       data: {
         name,
         scope,
+        leads,
         prefix: token.slice(0, PREFIX.length + 4),
         tokenHash: hashToken(token),
         expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * DAY_MS) : null,
@@ -71,6 +75,6 @@ export class McpTokenService {
     prisma.mcpToken
       .updateMany({ where: { id: row.id }, data: { lastUsedAt: new Date() } })
       .catch((error) => devDebugger("Falha ao registrar uso do token MCP", error, "warn"));
-    return { ownerId: row.ownerId, scope: row.scope === "write" ? "write" : "read" };
+    return { ownerId: row.ownerId, scope: row.scope === "write" ? "write" : "read", leads: row.leads === true };
   }
 }

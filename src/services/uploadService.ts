@@ -82,6 +82,17 @@ export class UploadService {
     }
   }
 
+  /** O Cloudinary baixa a imagem: este servidor não acessa a URL informada. */
+  async uploadImageFromUrl(url: string, folder: string): Promise<string> {
+    try {
+      const result = await cloudinary.uploader.upload(url, { folder, resource_type: "image" });
+      return result.secure_url;
+    } catch (error) {
+      devDebugger("Erro ao enviar imagem por URL", error, "error");
+      throw new Exception("Não foi possível copiar a imagem; confira se a URL é pública e aponta para uma imagem", 502);
+    }
+  }
+
   /**
    * Upload multiple files
    */

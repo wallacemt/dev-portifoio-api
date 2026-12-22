@@ -5,7 +5,8 @@ paths:
       summary: Servidor MCP (Streamable HTTP, stateless)
       description: |
         Endpoint para clientes de IA, com `Authorization: Bearer pmcp_…` gerado no admin. O JWT do admin não vale aqui.
-        Token `read` só enxerga ferramentas de leitura.
+        Token `read` só enxerga ferramentas de leitura; as de contatos exigem `leads: true`.
+        Ferramentas, comandos e guia de manutenção: `docs/mcp.md`.
       responses:
         '200': { description: Resposta JSON-RPC }
         '401': { description: Token inválido, expirado ou revogado }
@@ -15,7 +16,7 @@ paths:
       tags: [MCP]
       summary: Lista os tokens (sem o valor)
       responses:
-        '200': { description: "`[{ id, name, prefix, scope, expiresAt, lastUsedAt, createdAt }]`" }
+        '200': { description: "`[{ id, name, prefix, scope, leads, expiresAt, lastUsedAt, createdAt }]`" }
   /mcp-tokens/private/create:
     post:
       tags: [MCP]
@@ -30,6 +31,7 @@ paths:
               properties:
                 name: { type: string, maxLength: 60 }
                 scope: { type: string, enum: [read, write] }
+                leads: { type: boolean, default: false, description: Permite ler os contatos recebidos }
                 expiresInDays: { type: integer, minimum: 1, maximum: 365, nullable: true }
       responses:
         '201': { description: "`{ message, token: { …, token } }`" }
