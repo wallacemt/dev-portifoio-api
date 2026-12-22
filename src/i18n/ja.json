@@ -66,7 +66,8 @@
         "services": "サービス",
         "formation": "学歴"
       },
-      "callText": "新規プロジェクト対応可能"
+      "callText": "新規プロジェクト対応可能",
+      "cta": "お問い合わせ"
     }
   },
   "landing": {
@@ -95,5 +96,19 @@
     "error": "動画を読み込めませんでした。",
     "empty": "動画が見つかりません。",
     "retry": "再試行"
+  },
+  "hero": {
+    "availability": {
+      "available": "対応可能",
+      "limited": "対応枠わずか",
+      "unavailable": "現在対応不可",
+      "from": "{date}から"
+    },
+    "openTo": {
+      "freelance": "フリーランス案件",
+      "job": "求人"
+    },
+    "responseTime": "{hours}時間以内に返信します",
+    "cta": "お問い合わせ"
   }
 }

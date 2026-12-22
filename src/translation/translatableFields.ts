@@ -21,7 +21,8 @@ export const TRANSLATABLE = {
   formation: ["title", "institution", "description"],
   badge: ["title", "description", "issuer"],
   certification: ["title", "description", "issuer"],
-  owner: ["about", "occupation"], // `name` is a proper noun — not translated
+  // `name` is a proper noun — not translated.
+  owner: ["about", "occupation", "tagline", "manifesto", "heroHighlightCaption"],
   service: ["title", "description", "category", "complexity", "deliveryTime"],
 } as const;
 

@@ -66,7 +66,8 @@
         "services": "Services",
         "formation": "Education"
       },
-      "callText": "Available for new projects"
+      "callText": "Available for new projects",
+      "cta": "Get in touch"
     }
   },
   "landing": {
@@ -95,5 +96,19 @@
     "error": "Could not load videos.",
     "empty": "No videos found.",
     "retry": "Try again"
+  },
+  "hero": {
+    "availability": {
+      "available": "Available",
+      "limited": "Limited availability",
+      "unavailable": "Currently unavailable",
+      "from": "from {date}"
+    },
+    "openTo": {
+      "freelance": "freelance projects",
+      "job": "job opportunities"
+    },
+    "responseTime": "I reply within {hours} hours",
+    "cta": "Get in touch"
   }
 }

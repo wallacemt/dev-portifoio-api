@@ -66,7 +66,8 @@
         "services": "Services",
         "formation": "Formation"
       },
-      "callText": "Disponible pour de nouveaux projets"
+      "callText": "Disponible pour de nouveaux projets",
+      "cta": "Me contacter"
     }
   },
   "landing": {
@@ -95,5 +96,19 @@
     "error": "Impossible de charger les vidéos.",
     "empty": "Aucune vidéo trouvée.",
     "retry": "Réessayer"
+  },
+  "hero": {
+    "availability": {
+      "available": "Disponible",
+      "limited": "Disponibilité limitée",
+      "unavailable": "Indisponible pour le moment",
+      "from": "à partir du {date}"
+    },
+    "openTo": {
+      "freelance": "missions freelance",
+      "job": "offres d'emploi"
+    },
+    "responseTime": "Je réponds sous {hours} heures",
+    "cta": "Me contacter"
   }
 }

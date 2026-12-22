@@ -6,6 +6,12 @@ import { getUiTexts } from "../i18n";
 import errorFilter from "../utils/isCustomError";
 import { QuotaManager } from "../utils/quotaManager";
 
+const UI_TEXT_CONTEXTS = ["landing", "videos", "hero"] as const;
+
+function isUiTextContext(value: unknown): value is (typeof UI_TEXT_CONTEXTS)[number] {
+  return UI_TEXT_CONTEXTS.some((context) => context === value);
+}
+
 /**
  * @swagger
  * tags:
@@ -34,7 +40,7 @@ export class UtilisController {
 
   getUiTexts(req: Request, res: Response) {
     const { context, language } = req.query;
-    if ((context !== "landing" && context !== "videos") || (language !== undefined && typeof language !== "string")) {
+    if (!isUiTextContext(context) || (language !== undefined && typeof language !== "string")) {
       res.status(400).json({ error: "Invalid UI text context or language" });
       return;
     }

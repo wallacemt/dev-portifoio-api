@@ -20,6 +20,27 @@ model owner {
   cvLinkEN   String?
   secretWord String?
   aiModel    String?
+
+  // Hero (Blueprint-003, ADR-16). Tudo opcional: no Mongo o @default só vale
+  // na escrita, então os defaults são aplicados na leitura (ownerService).
+  tagline              String?
+  availability         OwnerAvailability?
+  heroHighlight        OwnerHeroHighlight?
+  heroHighlightCaption String?
+  manifesto            String?
+  responseTimeHours    Int?
+}
+
+type OwnerAvailability {
+  status        String // available | limited | unavailable
+  openTo        String[] // freelance | job
+  availableFrom DateTime?
+}
+
+type OwnerHeroHighlight {
+  before    String
+  after     String
+  projectId String?
 }
 
 model project {
