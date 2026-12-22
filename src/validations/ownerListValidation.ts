@@ -3,7 +3,7 @@ import { FormationTypeValues } from '../types/formation';
 import { SkillTypeValues, StackTypeValues } from '../types/skills';
 import { Exception } from '../utils/exception';
 
-const booleanQuery = z
+export const booleanQuery = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true')
   .optional();

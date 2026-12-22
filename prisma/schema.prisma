@@ -20,6 +20,125 @@ model owner {
   cvLinkEN   String?
   secretWord String?
   aiModel    String?
+
+  // Hero (Blueprint-003, ADR-16). Tudo opcional: no Mongo o @default só vale
+  // na escrita, então os defaults são aplicados na leitura (ownerService).
+  tagline              String?
+  availability         OwnerAvailability?
+  heroHighlight        OwnerHeroHighlight?
+  heroHighlightCaption String?
+  manifesto            String?
+  responseTimeHours    Int?
+  pricing              OwnerPricing?
+}
+
+type OwnerAvailability {
+  status        String // available | limited | unavailable
+  openTo        String[] // freelance | job
+  availableFrom DateTime?
+}
+
+type OwnerHeroHighlight {
+  before    String
+  after     String
+  projectId String?
+}
+
+// Faixas de orçamento (ADR-20). Ausente = baseline em pricingService.
+type OwnerPricing {
+  budgetRanges         OwnerBudgetRanges
+  lastMarketReview     DateTime
+  reviewIntervalDays   Int
+  lastReviewReminderAt DateTime?
+  sources              String[]
+}
+
+type OwnerBudgetRanges {
+  BRL BudgetRange[]
+  USD BudgetRange[]
+}
+
+type BudgetRange {
+  key String // r1 | r2 | r3 | r4
+  min Int? // null em r1
+  max Int? // null em r4
+}
+
+// Campos marcados [cifrado] guardam "v1:<keyId>:<iv>:<tag>:<ct>" (ADR-19,
+// utils/fieldCrypto.ts). Só o leadRepository lê ou escreve este model.
+model lead {
+  id                   String              @id @default(auto()) @map("_id") @db.ObjectId
+  kind                 String // project | recruiter
+  name                 String // [cifrado]
+  email                String // [cifrado]
+  emailHash            String // HMAC-SHA256 do e-mail normalizado
+  phone                String? // [cifrado]
+  preferredChannel     String? // email | whatsapp
+  company              String? // [cifrado]
+  serviceId            String?             @db.ObjectId
+  serviceTitle         String?
+  serviceOther         String? // [cifrado]
+  serviceIdPrefilled   Boolean             @default(false)
+  description          String? // [cifrado]
+  jobUrl               String? // [cifrado]
+  message              String? // [cifrado]
+  stage                String?
+  deadline             String?
+  budgetRange          String?
+  currency             String?
+  budgetSnapshot       LeadBudgetSnapshot?
+  techs                String[]            @default([])
+  techsOther           String? // [cifrado]
+  integrations         String[]            @default([])
+  integrationsOther    String? // [cifrado]
+  hasInfra             String?
+  materials            String[]            @default([])
+  materialsUrl         String? // [cifrado]
+  notes                String? // [cifrado]
+  enrichedAt           DateTime?
+  enrichTokenHash      String? // sha256; anulado após o uso
+  enrichTokenExpiresAt DateTime?
+  language             String
+  sourcePath           String
+  referrerOrigin       String? // [cifrado]
+  utmSource            String?
+  utmMedium            String?
+  utmCampaign          String?
+  privacyNoticeVersion String
+  spamCheck            String              @default("passed") // passed | unverified
+  status               String              @default("new") // new | seen | replied | archived
+  archivedReason       String? // spam | no_fit | other
+  seenAt               DateTime?
+  repliedAt            DateTime?
+  archivedAt           DateTime?
+  // Outbox de notificação (ADR-01), consumido pela fase F2-B2.
+  notifyStatus         String              @default("pending") // pending | sent | failed
+  notifyAttempts       Int                 @default(0)
+  notifyNextAt         DateTime            @default(now())
+  notifyClaimedAt      DateTime?
+  notifyLastError      String?
+  ownerEmailSentAt     DateTime?
+  ownerEmailId         String?
+  enrichNotifyPending  Boolean             @default(false)
+  enrichEmailSentAt    DateTime?
+  confirmationSentAt   DateTime?
+  purgeAfter           DateTime
+  retainedUntil        DateTime?
+  ownerId              String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@index([notifyStatus, notifyNextAt])
+  @@index([purgeAfter])
+  @@index([emailHash, createdAt])
+  @@index([enrichTokenHash])
+}
+
+type LeadBudgetSnapshot {
+  currency String
+  min      Int?
+  max      Int?
 }
 
 model project {
@@ -36,6 +155,7 @@ model project {
   videos          String[]  @default([])
   activate        Boolean   @default(true)
   lastUpdate      DateTime?
+  umamiWebsiteId  String? // nunca sai nas rotas públicas
   ownerId         String
   createdAt       DateTime  @default(now())
 }
@@ -63,6 +183,7 @@ model formation {
   type             String
   certificationUrl String?
   concluded        Boolean  @default(false)
+  showInTimeline   Boolean? // null = default por tipo (timelineRules.ts)
   ownerId          String
   createdAt        DateTime @default(now())
 }
@@ -84,14 +205,73 @@ model certification {
   title           String
   description     String
   issuer          String
-  issueDate       DateTime
+  status          String?   // obtained | in_progress | planned; null = obtained
+  issueDate       DateTime? // obrigatório só em obtained
+  targetDate      DateTime? // previsão; só fora de obtained
   expirationDate  DateTime?
   credentialId    String?
-  credentialUrl   String
+  credentialUrl   String?   // obrigatório só em obtained
+  featured        Boolean?
+  showInTimeline  Boolean?
   badgeImageUrl   String?
   certificateFile String?
   ownerId         String
   createdAt       DateTime  @default(now())
+}
+
+model experience {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  type        String // freelance | job | internship | volunteer | project
+  role        String // cargo; nome do projeto quando type=project
+  org         String?
+  orgUrl      String?
+  projectId   String?   @db.ObjectId
+  modality    String? // remote | hybrid | onsite
+  start       DateTime // dia 1 do mês, UTC
+  end         DateTime? // null = atual / em desenvolvimento
+  description String
+  highlights  String[]  @default([])
+  techs       String[]  @default([])
+  active      Boolean   @default(true)
+  featured    Boolean   @default(false)
+  ownerId     String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ownerId, active, start])
+}
+
+model interest {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  category       String // music | book | game | anime | film | series | other
+  title          String
+  translateTitle Boolean  @default(false) // título de obra não vai para a IA
+  byline         String?
+  note           String?
+  status         String? // now | favorite | done
+  url            String?
+  embedUrl       String? // sempre normalizado por normalizeSpotifyEmbed
+  order          Int      @default(0)
+  active         Boolean  @default(true)
+  ownerId        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([ownerId, category, order])
+}
+
+// Token pessoal do servidor MCP. O valor só existe na resposta da criação.
+model mcpToken {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  prefix     String // primeiros caracteres, para o dono reconhecer na lista
+  tokenHash  String    @unique // sha256
+  scope      String // read | write
+  leads      Boolean? // acesso aos contatos recebidos; ausente = não
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  ownerId    String
+  createdAt  DateTime  @default(now())
 }
 
 model service {

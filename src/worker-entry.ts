@@ -1,10 +1,12 @@
 import { env } from "./env";
+import { LeadService } from "./services/leadService";
 import { runBackfill } from "./translation/backfill";
 import { processPendingBatch } from "./translation/worker";
 import { devDebugger } from "./utils/devDebugger";
 
 const POLL_INTERVAL_MS = 30_000;
 const BATCH_SIZE = 10;
+const PURGE_INTERVAL_MS = 86_400_000;
 
 let shuttingDown = false;
 let currentCycle: Promise<unknown> = Promise.resolve();
@@ -45,6 +47,15 @@ async function runLoop(): Promise<void> {
   }
 }
 
+/** Expurgo LGPD diário dos leads vencidos (Blueprint-003, ADR-09). */
+function purgeLeads(): void {
+  new LeadService()
+    .purgeExpired()
+    .then((deleted) => devDebugger(`[worker] purge done — leads=${deleted}`))
+    // biome-ignore lint/suspicious/noConsole: a silent purge failure would keep personal data past its retention.
+    .catch((error) => console.error("[worker] lead purge failed", error));
+}
+
 /** Waits for the in-flight batch to finish before letting the process exit. */
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
@@ -73,6 +84,8 @@ async function main(): Promise<void> {
   }
 
   devDebugger(`[worker] starting — poll interval ${POLL_INTERVAL_MS}ms, budget ${env.WORKER_DAILY_BUDGET}/day`);
+  purgeLeads();
+  setInterval(purgeLeads, PURGE_INTERVAL_MS);
   await runLoop();
 }
 

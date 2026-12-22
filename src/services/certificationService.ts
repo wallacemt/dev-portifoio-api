@@ -1,13 +1,37 @@
-import type { Prisma } from "@prisma/client";
+import type { certification as CertificationRow, Prisma } from "@prisma/client";
 import { listPagination, type OwnerListFilters } from "../validations/ownerListValidation";
-import { ZodError } from "zod";
 import { getUiTexts } from "../i18n";
 import { CertificationRepository } from "../repository/certificationRepository";
 import { applyTranslations } from "../translation/applyTranslations";
 import { enqueueTranslation, removeTranslations } from "../translation/enqueueTranslation";
-import type { CertificationAddRequest, CertificationUpdate } from "../types/badges";
 import { Exception } from "../utils/exception";
-import { certificationSchema, certificationSchemaOptional } from "../validations/badgesValidation";
+import { showsInTimeline } from "../utils/timelineRules";
+import { CERTIFICATION_STATUS, certificationSchema } from "../validations/badgesValidation";
+
+const STATUS_ORDER = ["in_progress", "planned", "obtained"];
+const time = (date: Date | null, fallback: number) => date?.getTime() ?? fallback;
+
+/** Registros antigos não têm os campos novos; a leitura entrega os defaults. */
+function withDefaults(row: CertificationRow) {
+  return {
+    ...row,
+    status: row.status ?? CERTIFICATION_STATUS[0],
+    featured: row.featured ?? false,
+    showInTimeline: showsInTimeline("certification", row),
+  };
+}
+
+type CertificationView = ReturnType<typeof withDefaults>;
+
+/** Em andamento, planejadas (previsão mais próxima antes) e obtidas (mais recente antes). */
+function compare(a: CertificationView, b: CertificationView): number {
+  return (
+    STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
+    time(a.targetDate, Number.MAX_SAFE_INTEGER) - time(b.targetDate, Number.MAX_SAFE_INTEGER) ||
+    time(b.issueDate, 0) - time(a.issueDate, 0) ||
+    a.id.localeCompare(b.id)
+  );
+}
 
 export class CertificationService {
   private certificationRepository = new CertificationRepository();
@@ -21,13 +45,13 @@ export class CertificationService {
     const where: Prisma.certificationWhereInput = {
       ...(filters.search && { OR: [{ title: { contains: filters.search, mode: "insensitive" } }, { issuer: { contains: filters.search, mode: "insensitive" } }] }),
     };
-    const [fetchedCertifications, total] = await Promise.all([
-      this.certificationRepository.findAllCertifications(ownerId, where, pagination.skip, pagination.take),
-      pagination.enabled ? this.certificationRepository.countCertifications(ownerId, where) : Promise.resolve(0),
-    ]);
-    const meta = pagination.enabled ? { page: pagination.page, limit: pagination.limit, total,
-      hasNextPage: pagination.page * pagination.limit < total } : undefined;
-    const certifications = await applyTranslations("certification", fetchedCertifications, language);
+    // ponytail: ordena e pagina em memória — o Mongo não ordena por status
+    // customizado e um dono tem dezenas de certificações, não milhares.
+    const rows = (await this.certificationRepository.findAllCertifications(ownerId, where)).map(withDefaults).sort(compare);
+    const { skip, take, page, limit } = pagination;
+    const visible = skip === undefined || take === undefined ? rows : rows.slice(skip, skip + take);
+    const meta = pagination.enabled ? { page, limit, total: rows.length, hasNextPage: page * limit < rows.length } : undefined;
+    const certifications = await applyTranslations("certification", visible, language);
 
     return { certifications, texts, ...(meta && { meta }) };
   }
@@ -40,60 +64,38 @@ export class CertificationService {
     if (!certification) {
       throw new Exception("Certificação não encontrada", 404);
     }
-    const [translated] = await applyTranslations("certification", [certification], language);
-    return translated ?? certification;
+    const [translated] = await applyTranslations("certification", [withDefaults(certification)], language);
+    return translated;
   }
 
-  async addCertification(certification: CertificationAddRequest) {
-    try {
-      const certificationData: CertificationAddRequest = {
-        ...certification,
-        expirationDate: certification.expirationDate ? certification.expirationDate : undefined,
-        credentialId: certification.credentialId?.length ? certification.credentialId : undefined,
-        badgeImageUrl: certification.badgeImageUrl?.length ? certification.badgeImageUrl : undefined,
-        certificateFile: certification.certificateFile?.length ? certification.certificateFile : undefined,
-      };
-      certificationSchema.parse(certificationData);
-      const created = await this.certificationRepository.addCertification(certificationData);
-      await enqueueTranslation("certification", created.id, created);
-      return created;
-    } catch (e) {
-      if (e instanceof ZodError) {
-        throw new Exception(e.issues?.[0]?.message || "Erro ao adicionar certificação", 400);
-      }
-      throw new Exception(`Informe os dados corretamente: ${e}`, 400);
-    }
+  async addCertification(input: Record<string, unknown>) {
+    const created = await this.certificationRepository.addCertification(this.validate(input));
+    await enqueueTranslation("certification", created.id, created);
+    return withDefaults(created);
   }
 
-  async updateCertification(certification: CertificationUpdate, certificationId: string) {
+  async updateCertification(patch: Record<string, unknown>, certificationId: string) {
     if (!certificationId || certificationId === ":id") {
       throw new Exception("ID da certificação inválido", 400);
     }
 
-    const existingCertification = await this.certificationRepository.findById(certificationId);
-    if (!existingCertification) {
+    const existing = await this.certificationRepository.findById(certificationId);
+    if (!existing) {
       throw new Exception("Certificação não encontrada", 404);
     }
 
-    try {
-      const certificationData: CertificationUpdate = {
-        ...certification,
-        issueDate: certification.issueDate && new Date(certification.issueDate),
-        expirationDate: certification.expirationDate && new Date(certification.expirationDate),
-        credentialId: certification.credentialId?.length ? certification.credentialId : undefined,
-        badgeImageUrl: certification.badgeImageUrl?.length ? certification.badgeImageUrl : undefined,
-        certificateFile: certification.certificateFile?.length ? certification.certificateFile : undefined,
-      };
-      certificationSchemaOptional.parse(certificationData);
-      const updated = await this.certificationRepository.updateCertification(certificationData, certificationId);
-      await enqueueTranslation("certification", updated.id, updated);
-      return updated;
-    } catch (e) {
-      if (e instanceof ZodError) {
-        throw new Exception(e.issues?.[0]?.message || "Erro ao atualizar certificação", 400);
-      }
-      throw new Exception("Informe os dados corretamente", 400);
+    const data = this.validate({ ...existing, ...patch, ownerId: existing.ownerId });
+    const updated = await this.certificationRepository.updateCertification(data, certificationId);
+    await enqueueTranslation("certification", updated.id, updated);
+    return withDefaults(updated);
+  }
+
+  private validate(input: Record<string, unknown>) {
+    const parsed = certificationSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new Exception(parsed.error.issues[0]?.message ?? "Informe os dados corretamente", 400);
     }
+    return parsed.data;
   }
 
   async deleteCertification(certificationId: string) {

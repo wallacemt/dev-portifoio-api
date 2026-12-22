@@ -90,6 +90,10 @@ components:
         issuer:
           type: string
           example: "Amazon Web Services"
+        status: { type: string, enum: [obtained, in_progress, planned], default: obtained }
+        targetDate: { type: string, format: date-time, nullable: true, description: "Previsão; só fora de obtained" }
+        featured: { type: boolean }
+        showInTimeline: { type: boolean }
         issueDate:
           type: string
           format: date-time
@@ -128,13 +132,11 @@ components:
 
     CertificationInput:
       type: object
+      description: "issueDate e credentialUrl são obrigatórios só quando status = obtained"
       required:
         - title
         - description
         - issuer
-        - issueDate
-        - credentialUrl
-        - formationId
       properties:
         title:
           type: string
@@ -145,6 +147,10 @@ components:
         issuer:
           type: string
           minLength: 2
+        status: { type: string, enum: [obtained, in_progress, planned], default: obtained }
+        targetDate: { type: string, format: date-time, nullable: true, description: "Previsão; só fora de obtained" }
+        featured: { type: boolean }
+        showInTimeline: { type: boolean }
         issueDate:
           type: string
           format: date-time

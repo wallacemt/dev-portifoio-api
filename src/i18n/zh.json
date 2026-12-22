@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "专业认证",
-    "description": "经过验证的证书，证明技术知识与专业能力"
+    "description": "经过验证的证书，证明技术知识与专业能力",
+    "status": {
+      "obtained": "已获得",
+      "in_progress": "备考中",
+      "planned": "计划中"
+    },
+    "target": "预计：{date}"
   },
   "service": {
     "title": "我的服务",
@@ -66,7 +72,8 @@
         "services": "服务",
         "formation": "教育背景"
       },
-      "callText": "接受新项目"
+      "callText": "接受新项目",
+      "cta": "联系我"
     }
   },
   "landing": {
@@ -95,5 +102,91 @@
     "error": "无法加载视频。",
     "empty": "未找到视频。",
     "retry": "重试"
+  },
+  "hero": {
+    "availability": {
+      "available": "可接新项目",
+      "limited": "档期有限",
+      "unavailable": "目前无档期",
+      "from": "{date}起"
+    },
+    "openTo": {
+      "freelance": "自由职业项目",
+      "job": "工作机会"
+    },
+    "responseTime": "{hours}小时内回复",
+    "cta": "联系我"
+  },
+  "experience": {
+    "title": "工作经历",
+    "type": {
+      "freelance": "自由职业",
+      "job": "全职",
+      "internship": "实习",
+      "volunteer": "志愿服务",
+      "project": "项目"
+    },
+    "modality": {
+      "remote": "远程",
+      "hybrid": "混合办公",
+      "onsite": "现场办公"
+    },
+    "status": {
+      "current": "目前",
+      "inDevelopment": "开发中"
+    },
+    "present": "至今",
+    "filters": {
+      "all": "全部",
+      "experience": "经历",
+      "project": "项目",
+      "milestone": "教育与认证"
+    },
+    "showDetails": "查看详情",
+    "hideDetails": "收起详情",
+    "viewProject": "查看项目",
+    "code": "代码",
+    "fullTimeline": "查看完整时间线",
+    "downloadCv": "下载简历",
+    "empty": "该分类暂无内容。",
+    "showAll": "查看全部"
+  },
+  "interests": {
+    "title": "代码之外",
+    "favorites": "百看不厌",
+    "listenOnSpotify": "在 Spotify 上收听",
+    "spotifyNotice": "播放器会加载 Spotify 的内容。",
+    "categories": {
+      "music": "音乐",
+      "book": "书籍",
+      "game": "游戏",
+      "anime": "动漫",
+      "film": "电影",
+      "series": "剧集",
+      "other": "其他"
+    },
+    "status": {
+      "music": {
+        "now": "正在听"
+      },
+      "book": {
+        "now": "正在读"
+      },
+      "game": {
+        "now": "正在玩"
+      },
+      "anime": {
+        "now": "正在追"
+      },
+      "film": {
+        "now": "正在看"
+      },
+      "series": {
+        "now": "正在看"
+      },
+      "other": {
+        "now": "最近"
+      }
+    }
   }
 }

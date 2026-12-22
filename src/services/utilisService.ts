@@ -7,6 +7,7 @@ interface NavbarItem {
 }
 interface NavbarItens {
   itens: NavbarItem[];
+  cta: NavbarItem;
   callText: string;
 }
 
@@ -20,6 +21,7 @@ interface NavbarTexts {
       formation: string;
     };
     callText: string;
+    cta: string;
   };
 }
 
@@ -83,6 +85,7 @@ export class UtilisService {
     const texts = getUiTexts<NavbarTexts>("utilis", language);
     return {
       itens: navbarRoutes.map(({ key, path }) => ({ name: texts.navbar.items[key], path })),
+      cta: { name: texts.navbar.cta, path: "/contact" },
       callText: texts.navbar.callText,
     };
   }

@@ -1,0 +1,73 @@
+paths:
+  /experiences/owner/{ownerId}:
+    get:
+      tags: [Experiences]
+      summary: Experiências ativas, traduzidas quando houver tradução pronta
+      security: []
+      parameters:
+        - { in: path, name: ownerId, required: true, schema: { type: string } }
+        - { in: query, name: language, schema: { type: string } }
+      responses:
+        '200': { description: "`{ experiences, texts }`" }
+  /experiences/private:
+    get:
+      tags: [Experiences]
+      summary: Todas as experiências do owner
+      responses:
+        '200': { description: Lista }
+  /experiences/private/create:
+    post:
+      tags: [Experiences]
+      summary: Cria uma experiência ou um projeto da linha do tempo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, role, start, description]
+              properties:
+                type: { type: string, enum: [freelance, job, internship, volunteer, project] }
+                role: { type: string, description: "Cargo; nome do projeto quando type=project (não traduzido)" }
+                org: { type: string, description: Obrigatório quando type != project }
+                orgUrl: { type: string, format: uri }
+                projectId: { type: string }
+                modality: { type: string, enum: [remote, hybrid, onsite] }
+                start: { type: string, example: "2025-09" }
+                end: { type: string, nullable: true, example: "2026-01", description: "null = atual" }
+                description: { type: string, minLength: 10, maxLength: 1000 }
+                highlights: { type: array, maxItems: 12, items: { type: string } }
+                techs: { type: array, maxItems: 40, items: { type: string } }
+                active: { type: boolean, default: true }
+                featured: { type: boolean, default: false }
+      responses:
+        '201': { description: Criada }
+        '400': { description: Dados inválidos }
+  /experiences/private/{id}/update:
+    put:
+      tags: [Experiences]
+      summary: Atualiza (parcial; null limpa campos opcionais)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Atualizada }
+  /experiences/private/{id}/delete:
+    delete:
+      tags: [Experiences]
+      summary: Exclui a experiência e suas traduções
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Excluída }
+  /timeline/owner/{ownerId}:
+    get:
+      tags: [Timeline]
+      summary: Linha do tempo (experiências, projetos e marcos), com cache de 60 s
+      security: []
+      parameters:
+        - { in: path, name: ownerId, required: true, schema: { type: string } }
+        - { in: query, name: language, schema: { type: string } }
+        - { in: query, name: view, schema: { type: string, enum: [full, landing], default: full } }
+        - { in: query, name: kinds, schema: { type: string, example: "experience,project,milestone" } }
+      responses:
+        '200': { description: "full: `{ items, texts }`; landing: `{ items (≤5), milestone, upcoming, texts }`" }

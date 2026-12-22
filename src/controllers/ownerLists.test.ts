@@ -70,7 +70,9 @@ for (const { path, model, controller, field } of resources) {
     function app() {
       return express().use(`/${path}`, new controller().routerPublic);
     }
-    it('keeps unpaginated public requests and uses database pagination/count for filtered requests', async () => {
+    // Certificações ordenam por status e paginam em memória: teste próprio abaixo.
+    const databasePaginated = path === 'certifications' ? it.skip : it;
+    databasePaginated('keeps unpaginated public requests and uses database pagination/count for filtered requests', async () => {
       const findMany = mockDelegate(model, 'findMany', []);
       const count = mockDelegate(model, 'count', 25);
       const all = await request(app()).get(`/${path}/owner/owner-1`);
@@ -199,4 +201,55 @@ it('accepts Desktop for skill creation, updates and the public type catalog', as
     express().use(new SkillController().routerPublic)
   ).get('/types');
   expect(response.body.StackTypeValues.Desktop).toBe('desktop');
+});
+
+describe('GET /certifications/owner/:ownerId pagination and order (ADR-21)', () => {
+  const row = (index: number, overrides: object = {}) => ({
+    id: String(index).padStart(3, '0'),
+    title: `Cert ${index}`,
+    status: null,
+    issueDate: new Date(Date.UTC(2020, index, 1)),
+    targetDate: null,
+    featured: null,
+    showInTimeline: null,
+    ...overrides,
+  });
+  const rows = [
+    ...Array.from({ length: 23 }, (_, index) => row(index)),
+    row(50, { status: 'planned', issueDate: null }),
+    row(51, { status: 'in_progress', issueDate: null }),
+  ];
+  const get = (query: object) =>
+    request(
+      express().use('/certifications', new CertificationController().routerPublic)
+    )
+      .get('/certifications/owner/owner-1')
+      .query(query);
+
+  it('filters in the database, orders by status and slices the requested page', async () => {
+    const findMany = mockDelegate(prisma.certification, 'findMany', rows);
+    const all = await get({});
+    expect(all.body.meta).toBeUndefined();
+    expect(all.body.certifications).toHaveLength(25);
+    expect(
+      all.body.certifications.slice(0, 3).map(({ title }: { title: string }) => title)
+    ).toEqual(['Cert 51', 'Cert 50', 'Cert 22']);
+
+    const page = await get({ page: 2, limit: 10, search: ' Rust ' });
+    expect(page.body.meta).toEqual({ page: 2, limit: 10, total: 25, hasNextPage: true });
+    expect(page.body.certifications).toHaveLength(10);
+    expect(findMany.mock.calls[1]?.[0]).toMatchObject({
+      where: {
+        ownerId: 'owner-1',
+        OR: [
+          { title: { contains: 'Rust', mode: 'insensitive' } },
+          { issuer: { contains: 'Rust', mode: 'insensitive' } },
+        ],
+      },
+    });
+    const beyond = await get({ page: 4, limit: 10 });
+    expect(beyond.body.certifications).toEqual([]);
+    expect(beyond.body.meta.hasNextPage).toBe(false);
+    expect((await get({ pagination: 'false', page: 2 })).body.meta).toBeUndefined();
+  });
 });

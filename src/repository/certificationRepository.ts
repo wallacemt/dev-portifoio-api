@@ -1,19 +1,10 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma/prismaClient";
-import type { CertificationAddRequest, CertificationUpdate } from "../types/badges";
+import type { CertificationInput } from "../validations/badgesValidation";
 
 export class CertificationRepository {
-  async findAllCertifications(ownerId: string, filters: Prisma.certificationWhereInput = {}, skip?: number, take?: number) {
-    return await prisma.certification.findMany({
-      where: { ...filters, ownerId },
-      orderBy: [{ issueDate: "desc" }, { id: "asc" }],
-      skip,
-      take,
-    });
-  }
-
-  countCertifications(ownerId: string, filters: Prisma.certificationWhereInput) {
-    return prisma.certification.count({ where: { ...filters, ownerId } });
+  async findAllCertifications(ownerId: string, filters: Prisma.certificationWhereInput = {}) {
+    return await prisma.certification.findMany({ where: { ...filters, ownerId } });
   }
 
   async findById(certificationId: string) {
@@ -22,13 +13,13 @@ export class CertificationRepository {
     });
   }
 
-  async addCertification(certification: CertificationAddRequest) {
+  async addCertification(certification: CertificationInput) {
     return await prisma.certification.create({
       data: { ...certification },
     });
   }
 
-  async updateCertification(certification: CertificationUpdate, certificationId: string) {
+  async updateCertification(certification: CertificationInput, certificationId: string) {
     return await prisma.certification.update({
       where: { id: certificationId },
       data: { ...certification },

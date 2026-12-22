@@ -3,10 +3,18 @@ import { performance } from "node:perf_hooks";
 import type { NextFunction, Request, Response } from "express";
 import { env } from "../env";
 
+// Dados pessoais, tokens e senhas: nem corpo nem query string vão para o log.
+const SENSITIVE_ROUTES = /^\/(leads|mcp|mcp-tokens|auth)(\/|\?|$)/;
+
 export const requestLogger = (req: Request, res: Response, next: NextFunction) => {
   const start = performance.now();
 
   if (req.originalUrl.startsWith("/docs")) return next();
+
+  if (SENSITIVE_ROUTES.test(req.originalUrl)) {
+    console.log("🔹 Rota:", req.method, req.originalUrl.split("?")[0]);
+    return next();
+  }
 
   if (env.NODE_ENV === "development") {
     console.log("========== [Nova Requisição] ==========");

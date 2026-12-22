@@ -7,6 +7,7 @@ import { applyTranslations } from "../translation/applyTranslations";
 import { enqueueTranslation, removeTranslations } from "../translation/enqueueTranslation";
 import { FormationTypeValues, type FormationAddRequest, type FormationUpdate } from "../types/formation";
 import { Exception } from "../utils/exception";
+import { showsInTimeline } from "../utils/timelineRules";
 import { formationSchema, formationSchemaOptional } from "../validations/formationValidation";
 
 export class FormationService {
@@ -27,19 +28,18 @@ export class FormationService {
     ]);
     const meta = pagination.enabled ? { page: pagination.page, limit: pagination.limit, total,
       hasNextPage: pagination.page * pagination.limit < total } : undefined;
-    const formations = await applyTranslations("formation", fetchedFormations, language);
+    const formations = await applyTranslations(
+      "formation",
+      fetchedFormations.map((row) => ({ ...row, showInTimeline: showsInTimeline("formation", row) })),
+      language,
+    );
     const texts = getUiTexts("formation", language);
     return { formations, texts, ...(meta && { meta }) };
   }
 
   async addFormation(formation: FormationAddRequest) {
     try {
-      const formationData: FormationAddRequest = {
-        ...formation,
-        certificationUrl: formation.certificationUrl?.length ? formation.certificationUrl : undefined,
-      };
-      formationSchema.parse(formationData);
-      const created = await this.formationRepository.addFormation(formationData);
+      const created = await this.formationRepository.addFormation(formationSchema.parse(formation));
       await enqueueTranslation("formation", created.id, created);
       return created;
     } catch (e) {
@@ -63,10 +63,9 @@ export class FormationService {
         ...formation,
         initialDate: formation.initialDate && new Date(formation.initialDate),
         endDate: formation.endDate && new Date(formation.endDate),
-        certificationUrl: formation.certificationUrl?.length ? formation.certificationUrl : undefined,
       };
-      formationSchemaOptional.parse(formationData);
-      const updated = await this.formationRepository.updateFormation(formationData, formationId);
+      const { ownerId: _fixed, ...data } = formationSchemaOptional.parse(formationData);
+      const updated = await this.formationRepository.updateFormation(data, formationId);
       await enqueueTranslation("formation", updated.id, updated);
       return updated;
     } catch (e) {

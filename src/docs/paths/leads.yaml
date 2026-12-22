@@ -1,0 +1,139 @@
+paths:
+  /leads:
+    post:
+      tags: [Leads]
+      summary: Envia um lead (público)
+      description: |
+        Camadas, nesta ordem: 32 KB, honeypot (`website`), tempo mínimo (`elapsedMs`), rate limit por IP,
+        validação, rate limit por e-mail e Turnstile. Honeypot e tempo mínimo respondem 201 sem gravar.
+        Dados pessoais são cifrados antes de ir para o banco.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, name, email, language, sourcePath, privacyNoticeVersion, elapsedMs, turnstileToken]
+              properties:
+                kind: { type: string, enum: [project, recruiter] }
+                name: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email }
+                company: { type: string }
+                language: { type: string, enum: [pt, en, es, fr, it, ja, ko, zh] }
+                sourcePath: { type: string, enum: [landing, contact, services, experience, other] }
+                service: { type: string, description: "kind=project: sId do serviço, `other` ou `unknown`" }
+                serviceOther: { type: string }
+                serviceIdPrefilled: { type: boolean }
+                description: { type: string, minLength: 20, maxLength: 2000, description: Obrigatório em kind=project }
+                phone: { type: string }
+                preferredChannel: { type: string, enum: [email, whatsapp] }
+                jobUrl: { type: string, format: uri, description: Só em kind=recruiter }
+                message: { type: string, description: Só em kind=recruiter }
+                privacyNoticeVersion: { type: string, example: "2026-12" }
+                elapsedMs: { type: integer }
+                turnstileToken: { type: string }
+                website: { type: string, description: Honeypot; sempre vazio }
+      responses:
+        '201': { description: "`{ ok, enrichToken }`" }
+        '400': { description: "`{ error: validation_failed, fields: [{ field, code }] }`" }
+        '403': { description: "`{ error: captcha, code: invalid }`" }
+        '413': { description: Corpo acima de 32 KB }
+        '429': { description: "`{ error: rate_limited, retryAfter }` e header Retry-After" }
+        '503': { description: Chaves de cifragem ou Turnstile não configurados }
+  /leads/enrich:
+    put:
+      tags: [Leads]
+      summary: Complementa um lead com o token de uso único (válido por 24 h)
+      security: []
+      responses:
+        '200': { description: Gravado; o token deixa de valer }
+        '400': { description: Campos inválidos }
+        '404': { description: Token inexistente, expirado ou já usado }
+  /leads/budget-ranges:
+    get:
+      tags: [Leads]
+      summary: Faixas de orçamento vigentes (BRL em pt, USD nos demais idiomas)
+      security: []
+      parameters:
+        - { in: query, name: language, schema: { type: string } }
+      responses:
+        '200': { description: "`{ currency, ranges: [{ key, min, max }] }`" }
+  /leads/private:
+    get:
+      tags: [Leads]
+      summary: Caixa de entrada (resumo)
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [new, seen, replied, archived] } }
+        - { in: query, name: kind, schema: { type: string, enum: [project, recruiter] } }
+        - { in: query, name: service, schema: { type: string } }
+        - { in: query, name: leadLanguage, schema: { type: string } }
+        - { in: query, name: enriched, schema: { type: boolean } }
+        - { in: query, name: search, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: limit, schema: { type: integer } }
+      responses:
+        '200': { description: "`{ leads, meta }`" }
+  /leads/private/stats:
+    get:
+      tags: [Leads]
+      summary: Contadores por status, avisos com falha e spam recente
+      responses:
+        '200': { description: Contadores }
+  /leads/private/{id}:
+    get:
+      tags: [Leads]
+      summary: Lead completo, decifrado
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Lead }
+        '404': { description: Não encontrado }
+  /leads/private/{id}/status:
+    put:
+      tags: [Leads]
+      summary: Muda o status; `archivedReason` só com `archived`
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Atualizado }
+  /leads/private/{id}/retain:
+    put:
+      tags: [Leads]
+      summary: Retém por mais 12 meses (LGPD)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Atualizado }
+  /leads/private/{id}/delete:
+    delete:
+      tags: [Leads]
+      summary: Exclui o lead
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Excluído }
+  /leads/private/by-email:
+    delete:
+      tags: [Leads]
+      summary: Exclui todos os leads de um e-mail (pedido do titular)
+      responses:
+        '200': { description: "`{ deleted }`" }
+  /owner/private/pricing:
+    get:
+      tags: [Owner]
+      summary: Faixas de orçamento, próxima revisão e distribuição das respostas
+      responses:
+        '200': { description: "`{ pricing, leadBudgetStats }`" }
+    put:
+      tags: [Owner]
+      summary: Salva as faixas (contíguas e crescentes) e renova a revisão
+      responses:
+        '200': { description: Salvo }
+        '400': { description: Faixas inválidas }
+  /owner/private/pricing/reviewed:
+    put:
+      tags: [Owner]
+      summary: Mantém os valores e renova a data da revisão
+      responses:
+        '200': { description: Atualizado }

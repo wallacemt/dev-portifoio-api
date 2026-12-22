@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "Certificaciones Profesionales",
-    "description": "Certificaciones validadas que comprueban conocimiento y experiencia técnica"
+    "description": "Certificaciones validadas que comprueban conocimiento y experiencia técnica",
+    "status": {
+      "obtained": "Obtenida",
+      "in_progress": "En preparación",
+      "planned": "Planificada"
+    },
+    "target": "Previsión: {date}"
   },
   "service": {
     "title": "Mis Servicios",
@@ -66,7 +72,8 @@
         "services": "Servicios",
         "formation": "Formación"
       },
-      "callText": "Disponible para nuevos proyectos"
+      "callText": "Disponible para nuevos proyectos",
+      "cta": "Hablemos"
     }
   },
   "landing": {
@@ -95,5 +102,91 @@
     "error": "No se pudieron cargar los vídeos.",
     "empty": "No se encontraron vídeos.",
     "retry": "Reintentar"
+  },
+  "hero": {
+    "availability": {
+      "available": "Disponible",
+      "limited": "Disponibilidad limitada",
+      "unavailable": "No disponible por ahora",
+      "from": "a partir del {date}"
+    },
+    "openTo": {
+      "freelance": "proyectos freelance",
+      "job": "ofertas de empleo"
+    },
+    "responseTime": "Respondo en un máximo de {hours} horas",
+    "cta": "Hablemos"
+  },
+  "experience": {
+    "title": "Experiencia",
+    "type": {
+      "freelance": "Freelance",
+      "job": "Empleo",
+      "internship": "Prácticas",
+      "volunteer": "Voluntariado",
+      "project": "Proyecto"
+    },
+    "modality": {
+      "remote": "Remoto",
+      "hybrid": "Híbrido",
+      "onsite": "Presencial"
+    },
+    "status": {
+      "current": "Actual",
+      "inDevelopment": "En desarrollo"
+    },
+    "present": "actualidad",
+    "filters": {
+      "all": "Todos",
+      "experience": "Experiencia",
+      "project": "Proyectos",
+      "milestone": "Formación y certificaciones"
+    },
+    "showDetails": "Ver detalles",
+    "hideDetails": "Ocultar detalles",
+    "viewProject": "Ver proyecto",
+    "code": "Código",
+    "fullTimeline": "Ver la línea de tiempo completa",
+    "downloadCv": "Descargar CV",
+    "empty": "Aún no hay nada en esta categoría.",
+    "showAll": "Ver todo"
+  },
+  "interests": {
+    "title": "Más allá del código",
+    "favorites": "Siempre vuelvo a",
+    "listenOnSpotify": "Escuchar en Spotify",
+    "spotifyNotice": "El reproductor carga contenido de Spotify.",
+    "categories": {
+      "music": "Música",
+      "book": "Libros",
+      "game": "Juegos",
+      "anime": "Anime y manga",
+      "film": "Películas",
+      "series": "Series",
+      "other": "Otros"
+    },
+    "status": {
+      "music": {
+        "now": "Escuchando ahora"
+      },
+      "book": {
+        "now": "Leyendo ahora"
+      },
+      "game": {
+        "now": "Jugando ahora"
+      },
+      "anime": {
+        "now": "Siguiendo"
+      },
+      "film": {
+        "now": "Viendo"
+      },
+      "series": {
+        "now": "Viendo ahora"
+      },
+      "other": {
+        "now": "En este momento"
+      }
+    }
   }
 }

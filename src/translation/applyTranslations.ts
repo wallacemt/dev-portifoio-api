@@ -1,4 +1,4 @@
-import type { EntityName } from "./translatableFields";
+import { type EntityName, isTranslatableField } from "./translatableFields";
 import { TranslationRepository } from "./translationRepository";
 
 const translationRepository = new TranslationRepository();
@@ -27,6 +27,10 @@ export async function applyTranslations<T extends { id: string }>(
 
   return records.map((record) => {
     const fields = fieldsByEntityId.get(record.id);
-    return fields ? { ...record, ...fields } : record;
+    if (!fields) return record;
+    // A row translated before the record's rule changed may still carry a
+    // field that must no longer be shown translated.
+    const applicable = Object.entries(fields).filter(([field]) => isTranslatableField(entity, field, record));
+    return { ...record, ...Object.fromEntries(applicable) };
   });
 }

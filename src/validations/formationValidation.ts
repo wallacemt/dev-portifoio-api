@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FormationTypeValues } from "../types/formation";
+import { clearable } from "./clearable";
 
 export const formationSchema = z.object({
   title: z.string().min(1, { message: "O título é obrigatório" }),
@@ -17,8 +18,9 @@ export const formationSchema = z.object({
     message:
       "O tipo de formação deve ser um dos valores: tecnologist, technical, bootcamp, course, certificate, posGraduation, other",
   }),
-  certificationUrl: z.string().url({ message: "A URL da certificação deve ser válida" }).optional(),
+  certificationUrl: clearable(z.string().url({ message: "A URL da certificação deve ser válida" })),
   ownerId: z.string().min(1, { message: "O id do owner deve ser válido" }),
   concluded: z.boolean().default(false),
+  showInTimeline: z.boolean().optional(),
 });
 export const formationSchemaOptional = formationSchema.partial();

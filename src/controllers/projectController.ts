@@ -1,11 +1,14 @@
 import { type Request, type Response, Router } from "express";
 import AuthPolice from "../middleware/authPolice";
+import { ProjectInsightsService } from "../services/projectInsightsService";
 import { ProjectService } from "../services/projectService";
 import { ProjectSuggestionService } from "../services/projectSuggestionService";
 import type { CreateProject, ProjectFilter, UpdateProjec } from "../types/projects";
 
 import { Exception } from "../utils/exception";
 import errorFilter from "../utils/isCustomError";
+import { analyticsRangeSchema } from "../validations/analyticsValidation";
+import { parseBody, projectCaptureSchema, projectUmamiSchema } from "../validations/projectInsightsValidation";
 import { projectFilterSchema } from "../validations/projectValidation";
 
 /**
@@ -20,6 +23,7 @@ export class ProjectController {
   routerPublic: Router;
   private projectService = new ProjectService();
   private projectSuggestionService = new ProjectSuggestionService();
+  private projectInsightsService = new ProjectInsightsService();
   constructor() {
     this.routerPrivate = Router();
     this.routerPublic = Router();
@@ -40,6 +44,11 @@ export class ProjectController {
     this.routerPrivate.get("/github/repos", this.getGithubRepos.bind(this));
     this.routerPrivate.get("/github/readme", this.getGithubReadme.bind(this));
     this.routerPrivate.get("/github/suggest", this.getGithubSuggestion.bind(this));
+    this.routerPrivate.get("/umami/websites", this.getUmamiWebsites.bind(this));
+    this.routerPrivate.get("/:id", this.getById.bind(this));
+    this.routerPrivate.put("/:id/umami", this.configureUmami.bind(this));
+    this.routerPrivate.get("/:id/metrics", this.getMetrics.bind(this));
+    this.routerPrivate.post("/:id/capture", this.capture.bind(this));
     // this.routerPrivate.post("/upload-images", this.uploadImages.bind(this));
   }
 
@@ -102,6 +111,55 @@ export class ProjectController {
       errorFilter(error, res);
     }
   }
+  async getById(req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.projectInsightsService.getProject(req.params.id || "", req.userId));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getUmamiWebsites(_req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.projectInsightsService.listWebsites());
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async configureUmami(req: Request, res: Response) {
+    try {
+      const input = parseBody(projectUmamiSchema, req.body);
+      const project = await this.projectInsightsService.configureUmami(req.params.id || "", req.userId, input);
+      res.status(200).json({ message: "Umami do projeto atualizado", project });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getMetrics(req: Request, res: Response) {
+    try {
+      const range = parseBody(analyticsRangeSchema, req.query);
+      res.status(200).json(await this.projectInsightsService.getMetrics(req.params.id || "", req.userId, range));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async capture(req: Request, res: Response) {
+    try {
+      const input = parseBody(projectCaptureSchema, req.body ?? {});
+      const { project, captures } = await this.projectInsightsService.capture(req.params.id || "", req.userId, input);
+      res.status(200).json({
+        message: "Capturas atualizadas com sucesso",
+        project,
+        captures: captures.map(({ page, url }) => ({ page, url })),
+      });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
   async getAllTechs(req: Request, res: Response) {
     try {
       const result = await this.projectService.getAllTechs(req.params.ownerId || "");

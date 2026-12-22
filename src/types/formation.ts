@@ -18,8 +18,9 @@ export interface FormationAddRequest {
   endDate: Date;
   description: string;
   type: FormationType;
-  certificationUrl?: string;
+  certificationUrl?: string | null;
   concluded:boolean,
+  showInTimeline?: boolean;
   ownerId: string;
 }
 export type FormationUpdate = Partial<Omit<FormationAddRequest, "ownerId">>;
@@ -34,7 +35,7 @@ export interface Formation {
   endDate: Date;
   description: string;
   type: string;
-  certificationUrl?: string;
+  certificationUrl?: string | null;
   concluded: boolean;
   ownerId: string;
 }

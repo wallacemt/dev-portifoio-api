@@ -6,7 +6,7 @@ import { applyTranslations } from "../translation/applyTranslations";
 import { enqueueTranslation } from "../translation/enqueueTranslation";
 import { TranslationService } from "./aiService";
 import type { AiConfigResponse } from "../types/aiTypes";
-import type { OwnerAnalysisResponse, OwnerDataOptionalRequest, OwnerDataResponse } from "../types/owner";
+import type { OwnerAnalysisResponse, OwnerDataOptionalRequest, OwnerDataResponse, OwnerHero } from "../types/owner";
 import { Exception } from "../utils/exception";
 import { hashPassword, verifyPassword } from "../utils/hash";
 import { ownerSchemaOptional } from "../validations/ownerValidations";
@@ -26,7 +26,7 @@ export class OwnerService {
     ownerId: string,
     language?: string,
   ): Promise<
-    OwnerDataResponse & {
+    OwnerDataResponse & OwnerHero & {
       welcomeMessage: string;
       buttons: { project: string; curriculo: string };
     }
@@ -52,28 +52,38 @@ export class OwnerService {
       birthDate: owner.birthDate,
       cvLinkPT: owner.cvLinkPT || null,
       cvLinkEN: owner.cvLinkEN || null,
+      tagline: owner.tagline,
+      availability: owner.availability ?? { status: "available", openTo: ["freelance", "job"] },
+      manifesto: owner.manifesto,
+      heroHighlightCaption: owner.heroHighlightCaption,
+      responseTimeHours: owner.responseTimeHours ?? 24,
       welcomeMessage: welcomeMessage.replace("{name}", owner.name),
       buttons,
     };
-    // Only `about`/`occupation` can ever be overwritten here — applyTranslations
+    // Only TRANSLATABLE.owner fields can ever be overwritten here — applyTranslations
     // merges exclusively the fields the worker wrote, which are themselves
     // bound by the TRANSLATABLE allowlist (RF-02, ADR-05).
     const [translated] = await applyTranslations("owner", [ownerResponse], language);
-    return translated ?? ownerResponse;
+    const { heroHighlightCaption, ...response } = translated ?? ownerResponse;
+    return {
+      ...response,
+      heroHighlight: owner.heroHighlight ? { ...owner.heroHighlight, caption: heroHighlightCaption } : null,
+    };
   }
 
   async updateOwner(ownerUpdateData: OwnerDataOptionalRequest, ownerId: string) {
     try {
-      ownerSchemaOptional.parse(ownerUpdateData);
-      if (ownerUpdateData.password) {
-        ownerUpdateData.password = await hashPassword(ownerUpdateData.password);
+      const data = ownerSchemaOptional.parse(ownerUpdateData);
+      if (data.password) {
+        data.password = await hashPassword(data.password);
       }
-      const updated = await this.ownerRepository.updateOwner(ownerUpdateData, ownerId);
-      // Only `about`/`occupation` are translatable (TRANSLATABLE allowlist) — the
+      const updated = await this.ownerRepository.updateOwner(data, ownerId);
+      // Only the content fields are translatable (TRANSLATABLE allowlist) — the
       // hash step filters out password/secretWord/email before anything ever
       // reaches the worker or the LLM (AC-13).
       await enqueueTranslation("owner", updated.id, updated);
-      return updated;
+      const { password: _password, secretWord: _secretWord, ...safe } = updated;
+      return safe;
     } catch (e) {
       if (e instanceof ZodError) {
         throw new Exception(e.issues?.[0]?.message || "error for update owner", 400);

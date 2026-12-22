@@ -21,8 +21,13 @@ export const TRANSLATABLE = {
   formation: ["title", "institution", "description"],
   badge: ["title", "description", "issuer"],
   certification: ["title", "description", "issuer"],
-  owner: ["about", "occupation"], // `name` is a proper noun — not translated
+  // `name` is a proper noun — not translated.
+  owner: ["about", "occupation", "tagline", "manifesto", "heroHighlightCaption"],
   service: ["title", "description", "category", "complexity", "deliveryTime"],
+  // `org` is a proper noun — never translated.
+  experience: ["role", "description", "highlights"],
+  // `byline` (autor, estúdio) is a proper noun — never translated.
+  interest: ["title", "note"],
 } as const;
 
 export type EntityName = keyof typeof TRANSLATABLE;
@@ -31,12 +36,22 @@ export function isEntityName(value: string): value is EntityName {
   return value in TRANSLATABLE;
 }
 
+/**
+ * Per-record exceptions to the allowlist: a proper noun that lives in a field
+ * which is otherwise translatable (Blueprint-003, ADR-11/ADR-14).
+ */
+export function isTranslatableField(entity: EntityName, field: string, source: Record<string, unknown>): boolean {
+  if (entity === "experience" && field === "role") return source.type !== "project";
+  if (entity === "interest" && field === "title") return source.translateTitle === true;
+  return true;
+}
+
 /** Picks only the translatable fields of `source` that are present, in stable key order. */
 export function pickTranslatableFields(entity: EntityName, source: Record<string, unknown>): Record<string, unknown> {
   const fields = TRANSLATABLE[entity] as readonly string[];
   const picked: Record<string, unknown> = {};
   for (const field of fields) {
-    if (field in source) picked[field] = source[field];
+    if (field in source && isTranslatableField(entity, field, source)) picked[field] = source[field];
   }
   return picked;
 }

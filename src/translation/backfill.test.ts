@@ -22,6 +22,8 @@ function withFakeEntities() {
     certification: prisma.certification.findMany,
     owner: prisma.owner.findMany,
     service: prisma.service.findMany,
+    experience: prisma.experience.findMany,
+    interest: prisma.interest.findMany,
   };
 
   //biome-ignore lint/suspicious/noExplicitAny: test doubles, matching the delegate's actual runtime shape is not the point here
@@ -38,6 +40,10 @@ function withFakeEntities() {
   (prisma.owner as any).findMany = async () => [];
   //biome-ignore lint/suspicious/noExplicitAny: test double
   (prisma.service as any).findMany = async () => [];
+  //biome-ignore lint/suspicious/noExplicitAny: test double
+  (prisma.experience as any).findMany = async () => [];
+  //biome-ignore lint/suspicious/noExplicitAny: test double
+  (prisma.interest as any).findMany = async () => [];
 
   return () => {
     prisma.project.findMany = originals.project;
@@ -47,6 +53,8 @@ function withFakeEntities() {
     prisma.certification.findMany = originals.certification;
     prisma.owner.findMany = originals.owner;
     prisma.service.findMany = originals.service;
+    prisma.experience.findMany = originals.experience;
+    prisma.interest.findMany = originals.interest;
   };
 }
 

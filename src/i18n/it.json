@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "Certificazioni Professionali",
-    "description": "Certificazioni convalidate che attestano conoscenza ed esperienza tecnica"
+    "description": "Certificazioni convalidate che attestano conoscenza ed esperienza tecnica",
+    "status": {
+      "obtained": "Conseguita",
+      "in_progress": "In preparazione",
+      "planned": "Pianificata"
+    },
+    "target": "Previsione: {date}"
   },
   "service": {
     "title": "I Miei Servizi",
@@ -66,7 +72,8 @@
         "services": "Servizi",
         "formation": "Formazione"
       },
-      "callText": "Disponibile per nuovi progetti"
+      "callText": "Disponibile per nuovi progetti",
+      "cta": "Contattami"
     }
   },
   "landing": {
@@ -95,5 +102,91 @@
     "error": "Impossibile caricare i video.",
     "empty": "Nessun video trovato.",
     "retry": "Riprova"
+  },
+  "hero": {
+    "availability": {
+      "available": "Disponibile",
+      "limited": "Disponibilità limitata",
+      "unavailable": "Al momento non disponibile",
+      "from": "dal {date}"
+    },
+    "openTo": {
+      "freelance": "progetti freelance",
+      "job": "offerte di lavoro"
+    },
+    "responseTime": "Rispondo entro {hours} ore",
+    "cta": "Contattami"
+  },
+  "experience": {
+    "title": "Esperienza",
+    "type": {
+      "freelance": "Freelance",
+      "job": "Impiego",
+      "internship": "Tirocinio",
+      "volunteer": "Volontariato",
+      "project": "Progetto"
+    },
+    "modality": {
+      "remote": "Da remoto",
+      "hybrid": "Ibrido",
+      "onsite": "In sede"
+    },
+    "status": {
+      "current": "Attuale",
+      "inDevelopment": "In sviluppo"
+    },
+    "present": "oggi",
+    "filters": {
+      "all": "Tutti",
+      "experience": "Esperienza",
+      "project": "Progetti",
+      "milestone": "Formazione e certificazioni"
+    },
+    "showDetails": "Mostra dettagli",
+    "hideDetails": "Nascondi dettagli",
+    "viewProject": "Vedi progetto",
+    "code": "Codice",
+    "fullTimeline": "Vedi la cronologia completa",
+    "downloadCv": "Scarica il CV",
+    "empty": "Ancora niente in questa categoria.",
+    "showAll": "Mostra tutto"
+  },
+  "interests": {
+    "title": "Oltre il codice",
+    "favorites": "Torno sempre a",
+    "listenOnSpotify": "Ascolta su Spotify",
+    "spotifyNotice": "Il player carica contenuti da Spotify.",
+    "categories": {
+      "music": "Musica",
+      "book": "Libri",
+      "game": "Giochi",
+      "anime": "Anime e manga",
+      "film": "Film",
+      "series": "Serie",
+      "other": "Altro"
+    },
+    "status": {
+      "music": {
+        "now": "In ascolto"
+      },
+      "book": {
+        "now": "In lettura"
+      },
+      "game": {
+        "now": "Sto giocando"
+      },
+      "anime": {
+        "now": "Sto seguendo"
+      },
+      "film": {
+        "now": "Sto guardando"
+      },
+      "series": {
+        "now": "Sto guardando ora"
+      },
+      "other": {
+        "now": "In questo momento"
+      }
+    }
   }
 }

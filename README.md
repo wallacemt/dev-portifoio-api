@@ -16,6 +16,7 @@ Uma API RESTful completa para portfólio pessoal, desenvolvida em TypeScript com
 - [Docker](#docker)
 - [Testes](#testes)
 - [Documentação da API](#documentação-da-api)
+- [Servidor MCP](docs/mcp.md)
 - [Contribuição](#contribuição)
 
 ## ✨ Recursos
@@ -395,6 +396,10 @@ http://localhost:8081/docs
 ### OpenAPI Spec
 
 A especificação OpenAPI está disponível em formato YAML em `/src/docs/`.
+
+## 🤖 Servidor MCP
+
+A API também atende modelos de IA pelo protocolo MCP, em `/mcp`. Conexão, permissões, ferramentas e como cobrir rotas novas: [docs/mcp.md](docs/mcp.md).
 
 ## 🏗️ Arquitetura
 

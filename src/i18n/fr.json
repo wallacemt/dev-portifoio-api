@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "Certifications Professionnelles",
-    "description": "Certifications validées prouvant des connaissances et une expertise technique"
+    "description": "Certifications validées prouvant des connaissances et une expertise technique",
+    "status": {
+      "obtained": "Obtenue",
+      "in_progress": "En préparation",
+      "planned": "Prévue"
+    },
+    "target": "Prévision : {date}"
   },
   "service": {
     "title": "Mes Services",
@@ -66,7 +72,8 @@
         "services": "Services",
         "formation": "Formation"
       },
-      "callText": "Disponible pour de nouveaux projets"
+      "callText": "Disponible pour de nouveaux projets",
+      "cta": "Me contacter"
     }
   },
   "landing": {
@@ -95,5 +102,91 @@
     "error": "Impossible de charger les vidéos.",
     "empty": "Aucune vidéo trouvée.",
     "retry": "Réessayer"
+  },
+  "hero": {
+    "availability": {
+      "available": "Disponible",
+      "limited": "Disponibilité limitée",
+      "unavailable": "Indisponible pour le moment",
+      "from": "à partir du {date}"
+    },
+    "openTo": {
+      "freelance": "missions freelance",
+      "job": "offres d'emploi"
+    },
+    "responseTime": "Je réponds sous {hours} heures",
+    "cta": "Me contacter"
+  },
+  "experience": {
+    "title": "Expérience",
+    "type": {
+      "freelance": "Freelance",
+      "job": "Emploi",
+      "internship": "Stage",
+      "volunteer": "Bénévolat",
+      "project": "Projet"
+    },
+    "modality": {
+      "remote": "À distance",
+      "hybrid": "Hybride",
+      "onsite": "Sur site"
+    },
+    "status": {
+      "current": "En cours",
+      "inDevelopment": "En développement"
+    },
+    "present": "aujourd'hui",
+    "filters": {
+      "all": "Tous",
+      "experience": "Expérience",
+      "project": "Projets",
+      "milestone": "Formation et certifications"
+    },
+    "showDetails": "Voir les détails",
+    "hideDetails": "Masquer les détails",
+    "viewProject": "Voir le projet",
+    "code": "Code",
+    "fullTimeline": "Voir la chronologie complète",
+    "downloadCv": "Télécharger le CV",
+    "empty": "Rien dans cette catégorie pour l'instant.",
+    "showAll": "Tout voir"
+  },
+  "interests": {
+    "title": "Au-delà du code",
+    "favorites": "J'y reviens toujours",
+    "listenOnSpotify": "Écouter sur Spotify",
+    "spotifyNotice": "Le lecteur charge du contenu de Spotify.",
+    "categories": {
+      "music": "Musique",
+      "book": "Livres",
+      "game": "Jeux",
+      "anime": "Anime et manga",
+      "film": "Films",
+      "series": "Séries",
+      "other": "Autres"
+    },
+    "status": {
+      "music": {
+        "now": "En écoute"
+      },
+      "book": {
+        "now": "En lecture"
+      },
+      "game": {
+        "now": "En train de jouer"
+      },
+      "anime": {
+        "now": "En cours"
+      },
+      "film": {
+        "now": "En visionnage"
+      },
+      "series": {
+        "now": "En ce moment"
+      },
+      "other": {
+        "now": "En ce moment"
+      }
+    }
   }
 }
