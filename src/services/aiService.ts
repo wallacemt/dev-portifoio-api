@@ -587,11 +587,15 @@ ${jsonString}
    * the owner's configured `aiModel` → `env.AI_MODEL` (which itself
    * defaults to the hardcoded free Gemma model — see env.ts).
    *
+   * The owner's choice is an OpenRouter id, so it only applies when
+   * `env.AI_BASE_URL` is OpenRouter; a local Ollama answers 404 for it.
+   *
    * Public translation routes (most of the 8 callers) have no `req.userId`,
    * so this reads the single owner directly rather than threading an id
    * through every caller.
    */
   static async resolveModel(): Promise<string> {
+    if (!TranslationService.usesOpenRouter()) return env.AI_MODEL;
     const ownerModel = await TranslationService.getOwnerModel();
     return ownerModel || env.AI_MODEL;
   }
