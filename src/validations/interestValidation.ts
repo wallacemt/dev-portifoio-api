@@ -8,8 +8,7 @@ const HTTP_URL = /^https?:\/\//i;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const clearable = <T extends z.ZodTypeAny>(schema: T) => z.preprocess((value) => (value ? value : null), schema.nullable());
 
-/** O update valida o registro mesclado com o patch. */
-export const interestSchema = z
+export const interestFields = z
   .object({
     category: z.enum(INTEREST_CATEGORIES, { errorMap: () => ({ message: "Categoria inválida" }) }),
     title: z.string({ required_error: "O título é obrigatório" }).trim().min(1, "O título é obrigatório").max(120),
@@ -21,8 +20,10 @@ export const interestSchema = z
     embedUrl: clearable(z.string().max(300)),
     active: z.boolean().default(true),
   })
-  .strict()
-  .transform((data, ctx) => {
+  .strict();
+
+/** O update valida o registro mesclado com o patch. */
+export const interestSchema = interestFields.transform((data, ctx) => {
     if (!data.embedUrl) return data;
     const embedUrl = data.category === "music" ? normalizeSpotifyEmbed(data.embedUrl) : null;
     if (!embedUrl) {

@@ -9,8 +9,7 @@ const month = (label: string) =>
 /** "" e null limpam o campo. */
 const clearable = <T extends z.ZodTypeAny>(schema: T) => z.preprocess((value) => (value ? value : null), schema.nullable());
 
-/** O update valida o registro mesclado com o patch. */
-export const experienceSchema = z
+export const experienceFields = z
   .object({
     type: z.enum(EXPERIENCE_TYPES, { errorMap: () => ({ message: "Tipo de experiência inválido" }) }),
     role: z.string().trim().min(2, "Cargo ou nome deve ter no mínimo 2 caracteres").max(120),
@@ -26,7 +25,10 @@ export const experienceSchema = z
     active: z.boolean().default(true),
     featured: z.boolean().default(false),
   })
-  .strict()
+  .strict();
+
+/** O update valida o registro mesclado com o patch. */
+export const experienceSchema = experienceFields
   .refine((data) => data.type === "project" || Boolean(data.org), {
     path: ["org"],
     message: "Empresa ou cliente é obrigatório",

@@ -11,6 +11,8 @@ import { FormationController } from "./controllers/formationController";
 import { ExperienceController } from "./controllers/experienceController";
 import { InterestController } from "./controllers/interestController";
 import { LeadController } from "./controllers/leadController";
+import { McpController } from "./controllers/mcpController";
+import { McpTokenController } from "./controllers/mcpTokenController";
 import { OwnerController } from "./controllers/ownerController";
 import { ProjectController } from "./controllers/projectController";
 import { ServicesOwnerController } from "./controllers/servicesController";
@@ -53,6 +55,8 @@ class App {
     this.app.use("/interests/private", new InterestController().routerPrivate);
     this.app.use("/interests", new InterestController().routerPublic);
     this.app.use("/timeline", new TimelineController().routerPublic);
+    this.app.use("/mcp-tokens/private", new McpTokenController().routerPrivate);
+    this.app.use("/mcp", new McpController().router);
     this.app.use("/skills/private", new SkillController().routerPrivate);
     this.app.use("/skills", new SkillController().routerPublic);
     this.app.use("/formations/private", new FormationController().routerPrivate);

@@ -77,18 +77,7 @@ export class ProjectInsightsService {
     if (input.target === "screenshots" && kept.length + input.paths.length > MAX_SCREENSHOTS) {
       throw new Exception(`O projeto pode ter no máximo ${MAX_SCREENSHOTS} capturas`, 400);
     }
-    const pages = await Promise.all(input.paths.map((path) => resolvePublicPage(site, path)));
-
-    const captures: ProjectCapture[] = [];
-    for (const page of pages) {
-      // biome-ignore lint/nursery/noAwaitInLoop: uma aba por vez — o Chromium divide a memória da VPS com a API.
-      const image = await takeScreenshot(page, input);
-      const { url } = await this.uploads.uploadFile(`data:image/jpeg;base64,${image.toString("base64")}`, {
-        folder: "portifolio/projects",
-        resourceType: "image",
-      });
-      captures.push({ page, url, image });
-    }
+    const captures = await this.captureSite(site, input);
 
     const urls = captures.map(({ url }) => url);
     const [cover = current.previewImage] = urls;
@@ -97,6 +86,22 @@ export class ProjectInsightsService {
       data: input.target === "preview" ? { previewImage: cover } : { screenshots: [...kept, ...urls] },
     });
     return { project: this.toView(updated), captures };
+  }
+
+  /** Abre as páginas do site e envia as imagens ao Cloudinary, sem tocar em nenhum projeto. */
+  async captureSite(site: string, options: Pick<ProjectCaptureInput, "paths" | "viewport" | "fullPage">) {
+    const pages = await Promise.all(options.paths.map((path) => resolvePublicPage(site, path)));
+    const captures: ProjectCapture[] = [];
+    for (const page of pages) {
+      // biome-ignore lint/nursery/noAwaitInLoop: uma aba por vez — o Chromium divide a memória da VPS com a API.
+      const image = await takeScreenshot(page, options);
+      const { url } = await this.uploads.uploadFile(`data:image/jpeg;base64,${image.toString("base64")}`, {
+        folder: "portifolio/projects",
+        resourceType: "image",
+      });
+      captures.push({ page, url, image });
+    }
+    return captures;
   }
 
   private siteOf({ deployment }: project): string {

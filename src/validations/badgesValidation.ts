@@ -37,12 +37,7 @@ const optionalDate = (message: string) =>
 const optionalUrl = (message: string) =>
   z.preprocess((value) => (value ? value : null), z.string().url(message).nullable());
 
-/**
- * Datas e credencial dependem do status (Blueprint-003, ADR-21). O update
- * valida o registro mesclado, não só o patch.
- */
-export const certificationSchema = z
-  .object({
+export const certificationFields = z.object({
     title: z.string().min(3, "Título deve ter no mínimo 3 caracteres"),
     description: z.string().min(10, "Descrição deve ter no mínimo 10 caracteres"),
     issuer: z.string().min(2, "Emissor deve ter no mínimo 2 caracteres"),
@@ -57,8 +52,13 @@ export const certificationSchema = z
     featured: z.boolean().nullish(),
     showInTimeline: z.boolean().nullish(),
     ownerId: z.string().min(1, "ID do proprietário é obrigatório"),
-  })
-  .superRefine((data, ctx) => {
+});
+
+/**
+ * Datas e credencial dependem do status (Blueprint-003, ADR-21). O update
+ * valida o registro mesclado, não só o patch.
+ */
+export const certificationSchema = certificationFields.superRefine((data, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (data.status === "obtained") {
       if (!data.issueDate) issue("issueDate", "Data de emissão é obrigatória para certificação obtida");

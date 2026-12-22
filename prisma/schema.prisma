@@ -260,6 +260,19 @@ model interest {
   @@index([ownerId, category, order])
 }
 
+// Token pessoal do servidor MCP. O valor só existe na resposta da criação.
+model mcpToken {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  prefix     String // primeiros caracteres, para o dono reconhecer na lista
+  tokenHash  String    @unique // sha256
+  scope      String // read | write
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  ownerId    String
+  createdAt  DateTime  @default(now())
+}
+
 model service {
   id              String       @id @default(auto()) @map("_id") @db.ObjectId
   sId             String       @unique
