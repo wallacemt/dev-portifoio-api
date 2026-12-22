@@ -8,7 +8,7 @@ import { env } from '../env';
 import { Exception } from '../utils/exception';
 import { devDebugger } from '../utils/devDebugger';
 import { getRedisClient } from '../utils/redisClient';
-import { umamiGet } from './umamiClient';
+import { isUmamiConfigured, umamiGet } from './umamiClient';
 
 const TTL = 60;
 type Metric = { x: string; y: number };
@@ -21,7 +21,7 @@ type Stats = {
   comparison: Pick<Stats, 'visitors'>;
 };
 const configured = () =>
-  Boolean(env.UMAMI_API_URL && env.UMAMI_API_KEY && env.UMAMI_WEBSITE_ID);
+  isUmamiConfigured() && Boolean(env.UMAMI_WEBSITE_ID);
 const requireConfig = () => {
   if (!configured()) throw new Exception('Analytics não configurado', 503);
 };
@@ -47,9 +47,12 @@ const countryName = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
 export class AnalyticsService {
   async getAnalytics(
     _ownerId: string,
-    filters: AnalyticsFilters = {}
+    filters: AnalyticsFilters = {},
+    websiteId = env.UMAMI_WEBSITE_ID
   ): Promise<AnalyticsResponse> {
-    requireConfig();
+    if (!(isUmamiConfigured() && websiteId)) {
+      throw new Exception('Analytics não configurado', 503);
+    }
     const end =
       filters.endDate ?? new Date(Math.floor(Date.now() / 60_000) * 60_000);
     const start =
@@ -57,35 +60,35 @@ export class AnalyticsService {
     if (start > end || end.getTime() - start.getTime() > 366 * 86_400_000) {
       throw new Exception("Intervalo de datas inválido (máximo de 366 dias)", 400);
     }
-    const key = `analytics:umami:${env.UMAMI_WEBSITE_ID}:${start.toISOString()}:${end.toISOString()}`;
+    const key = `analytics:umami:${websiteId}:${start.toISOString()}:${end.toISOString()}`;
     const cached = await getCachedAnalytics<AnalyticsResponse>(key);
     if (cached) return cached;
     const q = statsPath(start, end);
     const [stats, devices, pages, countries, browsers, daily] =
       await Promise.all([
-        umamiGet<Stats>(`/websites/${env.UMAMI_WEBSITE_ID}/stats`, q),
-        umamiGet<Metric[]>(`/websites/${env.UMAMI_WEBSITE_ID}/metrics`, {
+        umamiGet<Stats>(`/websites/${websiteId}/stats`, q),
+        umamiGet<Metric[]>(`/websites/${websiteId}/metrics`, {
           ...q,
           type: 'device',
           limit: '10',
         }),
-        umamiGet<Metric[]>(`/websites/${env.UMAMI_WEBSITE_ID}/metrics`, {
+        umamiGet<Metric[]>(`/websites/${websiteId}/metrics`, {
           ...q,
           type: 'path',
           limit: '10',
         }),
-        umamiGet<Metric[]>(`/websites/${env.UMAMI_WEBSITE_ID}/metrics`, {
+        umamiGet<Metric[]>(`/websites/${websiteId}/metrics`, {
           ...q,
           type: 'country',
           limit: '10',
         }),
-        umamiGet<Metric[]>(`/websites/${env.UMAMI_WEBSITE_ID}/metrics`, {
+        umamiGet<Metric[]>(`/websites/${websiteId}/metrics`, {
           ...q,
           type: 'browser',
           limit: '10',
         }),
         umamiGet<{ pageviews: Metric[]; sessions: Metric[] }>(
-          `/websites/${env.UMAMI_WEBSITE_ID}/pageviews`,
+          `/websites/${websiteId}/pageviews`,
           { ...q, unit: 'day', timezone: 'America/Sao_Paulo' }
         ),
       ]);

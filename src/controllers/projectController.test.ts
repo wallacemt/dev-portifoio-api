@@ -20,6 +20,7 @@ const fakeProject = {
   videos: [],
   activate: true,
   lastUpdate: null,
+  umamiWebsiteId: "secret-website-id",
   ownerId: "owner-1",
   createdAt: new Date("2026-01-01"),
 };
@@ -70,6 +71,16 @@ describe("GET /projects/owner/:ownerId (AC-15)", () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it("keeps the Umami website id out of the public payload (#39)", async () => {
+    await withFakeNoTranslations(() =>
+      withFakeProjectRepository(async () => {
+        const response = await request(buildApp()).get("/projects/owner/owner-1");
+        expect(response.status).toBe(200);
+        expect(response.text).not.toContain("secret-website-id");
+      })
+    );
   });
 
   it("never calls TranslationService while serving a translated-language request", async () => {

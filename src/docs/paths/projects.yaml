@@ -326,3 +326,83 @@ paths:
           description: "Projeto não encontrado"
         500:
           description: "Erro interno do servidor"
+
+  /projects/private/{id}:
+    get:
+      tags: [Projects]
+      summary: Registro cru do projeto para o admin, com o estado do Umami
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "Projeto + `umami { configured, websiteId, snippet }` e `captureAvailable`" }
+        '404': { description: Projeto não encontrado }
+  /projects/private/umami/websites:
+    get:
+      tags: [Projects]
+      summary: Websites disponíveis no Umami
+      security:
+        - bearerAuth: []
+      responses:
+        '200': { description: "`[{ id, name, domain }]`" }
+        '503': { description: Umami não configurado }
+  /projects/private/{id}/umami:
+    put:
+      tags: [Projects]
+      summary: Vincula, cria ou desvincula o website do projeto no Umami
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [link, create, unlink] }
+                websiteId: { type: string, format: uuid, description: Só em action=link }
+      responses:
+        '200': { description: Atualizado }
+        '409': { description: Projeto sem deploy ou já vinculado }
+  /projects/private/{id}/metrics:
+    get:
+      tags: [Projects]
+      summary: Métricas do projeto, no mesmo formato de /analytics/private/dashboard
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: query, name: startDate, schema: { type: string, format: date } }
+        - { in: query, name: endDate, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Métricas }
+        '409': { description: Projeto sem Umami }
+  /projects/private/{id}/capture:
+    post:
+      tags: [Projects]
+      summary: Captura telas do deploy do projeto e atualiza a capa ou a galeria
+      description: Só abre páginas da mesma origem do deploy, em endereço público.
+      security:
+        - bearerAuth: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paths: { type: array, maxItems: 4, items: { type: string }, default: ["/"] }
+                target: { type: string, enum: [preview, screenshots], default: preview }
+                mode: { type: string, enum: [append, replace], default: append }
+                viewport: { type: string, enum: [desktop, mobile], default: desktop }
+                fullPage: { type: boolean, default: false }
+      responses:
+        '200': { description: "`{ project, captures: [{ page, url }] }`" }
+        '400': { description: Página fora do projeto ou endereço não público }
+        '502': { description: A página não pôde ser capturada }
+        '503': { description: Captura não configurada }

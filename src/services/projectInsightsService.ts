@@ -1,0 +1,125 @@
+import type { project } from "@prisma/client";
+import { env } from "../env";
+import { prisma } from "../prisma/prismaClient";
+import type { AnalyticsFilters } from "../types/analytics";
+import { Exception } from "../utils/exception";
+import { resolvePublicPage } from "../utils/publicUrl";
+import type { ProjectCaptureInput, ProjectUmamiInput } from "../validations/projectInsightsValidation";
+import { AnalyticsService } from "./analyticsService";
+import { isScreenshotConfigured, takeScreenshot } from "./screenshotClient";
+import { isUmamiConfigured, umamiGet, umamiPost } from "./umamiClient";
+import { UploadService } from "./uploadService";
+
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+const MAX_SCREENSHOTS = 12;
+
+interface UmamiWebsite {
+  id: string;
+  name: string;
+  domain: string | null;
+}
+
+export interface ProjectCapture {
+  page: string;
+  url: string;
+  image: Buffer;
+}
+
+function umamiSnippet(websiteId: string): string {
+  const script = env.UMAMI_SCRIPT_URL || new URL("/script.js", env.UMAMI_API_URL).href;
+  return `<script defer src="${script}" data-website-id="${websiteId}"></script>`;
+}
+
+/** Projeto do ponto de vista do admin: registro cru, métricas do Umami e capturas de tela. */
+export class ProjectInsightsService {
+  private analytics = new AnalyticsService();
+  private uploads = new UploadService();
+
+  async getProject(id: string, ownerId: string) {
+    return this.toView(await this.findOwned(id, ownerId));
+  }
+
+  async listWebsites(): Promise<UmamiWebsite[]> {
+    const { data } = await umamiGet<{ data: UmamiWebsite[] }>("/websites", { includeTeams: "true", pageSize: 100 });
+    return data.map(({ id, name, domain }) => ({ id, name, domain }));
+  }
+
+  async configureUmami(id: string, ownerId: string, input: ProjectUmamiInput) {
+    const current = await this.findOwned(id, ownerId);
+    const umamiWebsiteId = await this.resolveWebsiteId(current, input);
+    return this.toView(await prisma.project.update({ where: { id }, data: { umamiWebsiteId } }));
+  }
+
+  private async resolveWebsiteId(current: project, input: ProjectUmamiInput): Promise<string | null> {
+    if (input.action === "unlink") return null;
+    if (input.action === "link") {
+      if (!(await this.listWebsites()).some(({ id }) => id === input.websiteId)) {
+        throw new Exception("Website não encontrado no Umami", 400);
+      }
+      return input.websiteId;
+    }
+    if (current.umamiWebsiteId) throw new Exception("O projeto já tem um website no Umami", 409);
+    const domain = new URL(this.siteOf(current)).hostname;
+    const website = await umamiPost<UmamiWebsite>("/websites", { name: current.title, domain });
+    return website.id;
+  }
+
+  async getMetrics(id: string, ownerId: string, range: AnalyticsFilters) {
+    const { umamiWebsiteId } = await this.findOwned(id, ownerId);
+    if (!umamiWebsiteId) throw new Exception("Configure o Umami do projeto para ver as métricas", 409);
+    return await this.analytics.getAnalytics(ownerId, range, umamiWebsiteId);
+  }
+
+  async capture(id: string, ownerId: string, input: ProjectCaptureInput) {
+    const current = await this.findOwned(id, ownerId);
+    const site = this.siteOf(current);
+    const kept = input.mode === "replace" ? [] : current.screenshots;
+    if (input.target === "screenshots" && kept.length + input.paths.length > MAX_SCREENSHOTS) {
+      throw new Exception(`O projeto pode ter no máximo ${MAX_SCREENSHOTS} capturas`, 400);
+    }
+    const pages = await Promise.all(input.paths.map((path) => resolvePublicPage(site, path)));
+
+    const captures: ProjectCapture[] = [];
+    for (const page of pages) {
+      // biome-ignore lint/nursery/noAwaitInLoop: uma aba por vez — o Chromium divide a memória da VPS com a API.
+      const image = await takeScreenshot(page, input);
+      const { url } = await this.uploads.uploadFile(`data:image/jpeg;base64,${image.toString("base64")}`, {
+        folder: "portifolio/projects",
+        resourceType: "image",
+      });
+      captures.push({ page, url, image });
+    }
+
+    const urls = captures.map(({ url }) => url);
+    const [cover = current.previewImage] = urls;
+    const updated = await prisma.project.update({
+      where: { id },
+      data: input.target === "preview" ? { previewImage: cover } : { screenshots: [...kept, ...urls] },
+    });
+    return { project: this.toView(updated), captures };
+  }
+
+  private siteOf({ deployment }: project): string {
+    if (!(deployment && URL.canParse(deployment))) throw new Exception("O projeto não tem um link de deploy válido", 409);
+    return deployment;
+  }
+
+  private toView(row: project) {
+    const configured = isUmamiConfigured();
+    return {
+      ...row,
+      umami: {
+        configured,
+        websiteId: row.umamiWebsiteId,
+        snippet: configured && row.umamiWebsiteId ? umamiSnippet(row.umamiWebsiteId) : null,
+      },
+      captureAvailable: isScreenshotConfigured(),
+    };
+  }
+
+  private async findOwned(id: string, ownerId: string): Promise<project> {
+    const row = OBJECT_ID.test(id) ? await prisma.project.findFirst({ where: { id, ownerId } }) : null;
+    if (!row) throw new Exception("Projeto não encontrado", 404);
+    return row;
+  }
+}

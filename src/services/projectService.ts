@@ -88,7 +88,7 @@ export class ProjectService {
     }>("project", language);
     const texts = { title: projectTexts.title, description: projectTexts.description };
     const projectsFinalForm = await Promise.all(
-      projects.map(async (project: Project) => {
+      projects.map(async ({ umamiWebsiteId: _private, ...project }) => {
         const skills = await this.projectRepository.findHabilitiesWhereProject(project.id, ownerId);
         const reorderedScreenshots = [
           optimizeCloudinary(project.previewImage),

@@ -155,6 +155,7 @@ model project {
   videos          String[]  @default([])
   activate        Boolean   @default(true)
   lastUpdate      DateTime?
+  umamiWebsiteId  String? // nunca sai nas rotas públicas
   ownerId         String
   createdAt       DateTime  @default(now())
 }
