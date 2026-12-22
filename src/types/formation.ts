@@ -20,6 +20,7 @@ export interface FormationAddRequest {
   type: FormationType;
   certificationUrl?: string;
   concluded:boolean,
+  showInTimeline?: boolean;
   ownerId: string;
 }
 export type FormationUpdate = Partial<Omit<FormationAddRequest, "ownerId">>;

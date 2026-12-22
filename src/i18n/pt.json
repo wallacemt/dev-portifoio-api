@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "Certificações Profissionais",
-    "description": "Certificações validadas que comprovam conhecimento e expertise técnica"
+    "description": "Certificações validadas que comprovam conhecimento e expertise técnica",
+    "status": {
+      "obtained": "Obtida",
+      "in_progress": "Em preparação",
+      "planned": "Planejada"
+    },
+    "target": "Previsão: {date}"
   },
   "service": {
     "title": "Meus Serviços",
@@ -110,5 +116,39 @@
     },
     "responseTime": "Respondo em até {hours} horas",
     "cta": "Fale comigo"
+  },
+  "experience": {
+    "title": "Experiência",
+    "type": {
+      "freelance": "Freelance",
+      "job": "Emprego",
+      "internship": "Estágio",
+      "volunteer": "Voluntariado",
+      "project": "Projeto"
+    },
+    "modality": {
+      "remote": "Remoto",
+      "hybrid": "Híbrido",
+      "onsite": "Presencial"
+    },
+    "status": {
+      "current": "Atual",
+      "inDevelopment": "Em desenvolvimento"
+    },
+    "present": "atual",
+    "filters": {
+      "all": "Todos",
+      "experience": "Experiência",
+      "project": "Projetos",
+      "milestone": "Formação e certificações"
+    },
+    "showDetails": "Ver detalhes",
+    "hideDetails": "Ocultar detalhes",
+    "viewProject": "Ver projeto",
+    "code": "Código",
+    "fullTimeline": "Ver linha do tempo completa",
+    "downloadCv": "Baixar CV",
+    "empty": "Nada nesta categoria ainda.",
+    "showAll": "Ver tudo"
   }
 }

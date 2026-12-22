@@ -7,6 +7,7 @@ import { applyTranslations } from "../translation/applyTranslations";
 import { enqueueTranslation, removeTranslations } from "../translation/enqueueTranslation";
 import { FormationTypeValues, type FormationAddRequest, type FormationUpdate } from "../types/formation";
 import { Exception } from "../utils/exception";
+import { showsInTimeline } from "../utils/timelineRules";
 import { formationSchema, formationSchemaOptional } from "../validations/formationValidation";
 
 export class FormationService {
@@ -27,7 +28,11 @@ export class FormationService {
     ]);
     const meta = pagination.enabled ? { page: pagination.page, limit: pagination.limit, total,
       hasNextPage: pagination.page * pagination.limit < total } : undefined;
-    const formations = await applyTranslations("formation", fetchedFormations, language);
+    const formations = await applyTranslations(
+      "formation",
+      fetchedFormations.map((row) => ({ ...row, showInTimeline: showsInTimeline("formation", row) })),
+      language,
+    );
     const texts = getUiTexts("formation", language);
     return { formations, texts, ...(meta && { meta }) };
   }

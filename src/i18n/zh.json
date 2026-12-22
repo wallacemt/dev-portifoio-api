@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "专业认证",
-    "description": "经过验证的证书，证明技术知识与专业能力"
+    "description": "经过验证的证书，证明技术知识与专业能力",
+    "status": {
+      "obtained": "已获得",
+      "in_progress": "备考中",
+      "planned": "计划中"
+    },
+    "target": "预计：{date}"
   },
   "service": {
     "title": "我的服务",
@@ -110,5 +116,39 @@
     },
     "responseTime": "{hours}小时内回复",
     "cta": "联系我"
+  },
+  "experience": {
+    "title": "工作经历",
+    "type": {
+      "freelance": "自由职业",
+      "job": "全职",
+      "internship": "实习",
+      "volunteer": "志愿服务",
+      "project": "项目"
+    },
+    "modality": {
+      "remote": "远程",
+      "hybrid": "混合办公",
+      "onsite": "现场办公"
+    },
+    "status": {
+      "current": "目前",
+      "inDevelopment": "开发中"
+    },
+    "present": "至今",
+    "filters": {
+      "all": "全部",
+      "experience": "经历",
+      "project": "项目",
+      "milestone": "教育与认证"
+    },
+    "showDetails": "查看详情",
+    "hideDetails": "收起详情",
+    "viewProject": "查看项目",
+    "code": "代码",
+    "fullTimeline": "查看完整时间线",
+    "downloadCv": "下载简历",
+    "empty": "该分类暂无内容。",
+    "showAll": "查看全部"
   }
 }

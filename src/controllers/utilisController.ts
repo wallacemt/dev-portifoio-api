@@ -6,7 +6,7 @@ import { getUiTexts } from "../i18n";
 import errorFilter from "../utils/isCustomError";
 import { QuotaManager } from "../utils/quotaManager";
 
-const UI_TEXT_CONTEXTS = ["landing", "videos", "hero"] as const;
+const UI_TEXT_CONTEXTS = ["landing", "videos", "hero", "experience"] as const;
 
 function isUiTextContext(value: unknown): value is (typeof UI_TEXT_CONTEXTS)[number] {
   return UI_TEXT_CONTEXTS.some((context) => context === value);

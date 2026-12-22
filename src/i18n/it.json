@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "Certificazioni Professionali",
-    "description": "Certificazioni convalidate che attestano conoscenza ed esperienza tecnica"
+    "description": "Certificazioni convalidate che attestano conoscenza ed esperienza tecnica",
+    "status": {
+      "obtained": "Conseguita",
+      "in_progress": "In preparazione",
+      "planned": "Pianificata"
+    },
+    "target": "Previsione: {date}"
   },
   "service": {
     "title": "I Miei Servizi",
@@ -110,5 +116,39 @@
     },
     "responseTime": "Rispondo entro {hours} ore",
     "cta": "Contattami"
+  },
+  "experience": {
+    "title": "Esperienza",
+    "type": {
+      "freelance": "Freelance",
+      "job": "Impiego",
+      "internship": "Tirocinio",
+      "volunteer": "Volontariato",
+      "project": "Progetto"
+    },
+    "modality": {
+      "remote": "Da remoto",
+      "hybrid": "Ibrido",
+      "onsite": "In sede"
+    },
+    "status": {
+      "current": "Attuale",
+      "inDevelopment": "In sviluppo"
+    },
+    "present": "oggi",
+    "filters": {
+      "all": "Tutti",
+      "experience": "Esperienza",
+      "project": "Progetti",
+      "milestone": "Formazione e certificazioni"
+    },
+    "showDetails": "Mostra dettagli",
+    "hideDetails": "Nascondi dettagli",
+    "viewProject": "Vedi progetto",
+    "code": "Codice",
+    "fullTimeline": "Vedi la cronologia completa",
+    "downloadCv": "Scarica il CV",
+    "empty": "Ancora niente in questa categoria.",
+    "showAll": "Mostra tutto"
   }
 }

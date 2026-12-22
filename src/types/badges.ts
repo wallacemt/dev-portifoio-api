@@ -21,33 +21,3 @@ export interface Badge {
   ownerId: string;
   createdAt: Date;
 }
-
-export interface CertificationAddRequest {
-  title: string;
-  description: string;
-  issuer: string;
-  issueDate: Date;
-  expirationDate?: Date;
-  credentialId?: string;
-  credentialUrl: string;
-  badgeImageUrl?: string;
-  certificateFile?: string;
-  ownerId: string;
-}
-
-export type CertificationUpdate = Partial<Omit<CertificationAddRequest, "ownerId">>;
-
-export interface Certification {
-  id: string;
-  title: string;
-  description: string;
-  issuer: string;
-  issueDate: Date;
-  expirationDate?: Date;
-  credentialId?: string;
-  credentialUrl: string;
-  badgeImageUrl?: string;
-  certificateFile?: string;
-  ownerId: string;
-  createdAt: Date;
-}

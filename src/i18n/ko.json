@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "전문 자격증",
-    "description": "기술 지식과 전문성을 입증하는 검증된 자격증"
+    "description": "기술 지식과 전문성을 입증하는 검증된 자격증",
+    "status": {
+      "obtained": "취득 완료",
+      "in_progress": "준비 중",
+      "planned": "예정"
+    },
+    "target": "목표: {date}"
   },
   "service": {
     "title": "내 서비스",
@@ -110,5 +116,39 @@
     },
     "responseTime": "{hours}시간 이내에 답변드립니다",
     "cta": "문의하기"
+  },
+  "experience": {
+    "title": "경력",
+    "type": {
+      "freelance": "프리랜서",
+      "job": "정규직",
+      "internship": "인턴십",
+      "volunteer": "자원봉사",
+      "project": "프로젝트"
+    },
+    "modality": {
+      "remote": "원격",
+      "hybrid": "하이브리드",
+      "onsite": "상주"
+    },
+    "status": {
+      "current": "현재",
+      "inDevelopment": "개발 중"
+    },
+    "present": "현재",
+    "filters": {
+      "all": "전체",
+      "experience": "경력",
+      "project": "프로젝트",
+      "milestone": "학력 및 자격증"
+    },
+    "showDetails": "자세히 보기",
+    "hideDetails": "접기",
+    "viewProject": "프로젝트 보기",
+    "code": "코드",
+    "fullTimeline": "전체 타임라인 보기",
+    "downloadCv": "이력서 다운로드",
+    "empty": "아직 이 카테고리에 항목이 없습니다.",
+    "showAll": "모두 보기"
   }
 }

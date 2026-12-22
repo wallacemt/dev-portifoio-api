@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "専門資格",
-    "description": "技術的な知識と専門性を証明する認定資格"
+    "description": "技術的な知識と専門性を証明する認定資格",
+    "status": {
+      "obtained": "取得済み",
+      "in_progress": "学習中",
+      "planned": "取得予定"
+    },
+    "target": "予定: {date}"
   },
   "service": {
     "title": "私のサービス",
@@ -110,5 +116,39 @@
     },
     "responseTime": "{hours}時間以内に返信します",
     "cta": "お問い合わせ"
+  },
+  "experience": {
+    "title": "経歴",
+    "type": {
+      "freelance": "フリーランス",
+      "job": "正社員",
+      "internship": "インターン",
+      "volunteer": "ボランティア",
+      "project": "プロジェクト"
+    },
+    "modality": {
+      "remote": "リモート",
+      "hybrid": "ハイブリッド",
+      "onsite": "出社"
+    },
+    "status": {
+      "current": "現在",
+      "inDevelopment": "開発中"
+    },
+    "present": "現在",
+    "filters": {
+      "all": "すべて",
+      "experience": "経歴",
+      "project": "プロジェクト",
+      "milestone": "学歴・資格"
+    },
+    "showDetails": "詳細を見る",
+    "hideDetails": "詳細を閉じる",
+    "viewProject": "プロジェクトを見る",
+    "code": "コード",
+    "fullTimeline": "全タイムラインを見る",
+    "downloadCv": "履歴書をダウンロード",
+    "empty": "このカテゴリにはまだ何もありません。",
+    "showAll": "すべて表示"
   }
 }

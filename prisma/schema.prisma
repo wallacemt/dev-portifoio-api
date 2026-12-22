@@ -182,6 +182,7 @@ model formation {
   type             String
   certificationUrl String?
   concluded        Boolean  @default(false)
+  showInTimeline   Boolean? // null = default por tipo (timelineRules.ts)
   ownerId          String
   createdAt        DateTime @default(now())
 }
@@ -203,14 +204,40 @@ model certification {
   title           String
   description     String
   issuer          String
-  issueDate       DateTime
+  status          String?   // obtained | in_progress | planned; null = obtained
+  issueDate       DateTime? // obrigatório só em obtained
+  targetDate      DateTime? // previsão; só fora de obtained
   expirationDate  DateTime?
   credentialId    String?
-  credentialUrl   String
+  credentialUrl   String?   // obrigatório só em obtained
+  featured        Boolean?
+  showInTimeline  Boolean?
   badgeImageUrl   String?
   certificateFile String?
   ownerId         String
   createdAt       DateTime  @default(now())
+}
+
+model experience {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  type        String // freelance | job | internship | volunteer | project
+  role        String // cargo; nome do projeto quando type=project
+  org         String?
+  orgUrl      String?
+  projectId   String?   @db.ObjectId
+  modality    String? // remote | hybrid | onsite
+  start       DateTime // dia 1 do mês, UTC
+  end         DateTime? // null = atual / em desenvolvimento
+  description String
+  highlights  String[]  @default([])
+  techs       String[]  @default([])
+  active      Boolean   @default(true)
+  featured    Boolean   @default(false)
+  ownerId     String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ownerId, active, start])
 }
 
 model service {

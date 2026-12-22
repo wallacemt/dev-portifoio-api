@@ -2,7 +2,6 @@ import { parseOwnerList, ownerListSchema } from "../validations/ownerListValidat
 import { type Request, type Response, Router } from "express";
 import AuthPolice from "../middleware/authPolice";
 import { CertificationService } from "../services/certificationService";
-import type { CertificationAddRequest, CertificationUpdate } from "../types/badges";
 import errorFilter from "../utils/isCustomError";
 
 /**
@@ -62,15 +61,10 @@ export class CertificationController {
 
   async create(req: Request, res: Response) {
     try {
-      const certification: CertificationAddRequest = req.body;
-      certification.ownerId = req.userId;
-      certification.issueDate = new Date(certification.issueDate);
-
-      if (certification.expirationDate) {
-        certification.expirationDate = new Date(certification.expirationDate);
-      }
-
-      const certificationCreated = await this.certificationService.addCertification(certification);
+      const certificationCreated = await this.certificationService.addCertification({
+        ...req.body,
+        ownerId: req.userId,
+      });
       res.status(201).json({
         message: "Certificação adicionada com sucesso",
         certification: certificationCreated,
@@ -82,9 +76,8 @@ export class CertificationController {
 
   async update(req: Request, res: Response) {
     try {
-      const certification: CertificationUpdate = req.body;
       const certificationUpdated = await this.certificationService.updateCertification(
-        certification,
+        req.body ?? {},
         req.params.id || "",
       );
 

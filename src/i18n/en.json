@@ -42,7 +42,13 @@
   },
   "certification": {
     "title": "Professional Certifications",
-    "description": "Validated certifications that prove technical knowledge and expertise"
+    "description": "Validated certifications that prove technical knowledge and expertise",
+    "status": {
+      "obtained": "Obtained",
+      "in_progress": "In progress",
+      "planned": "Planned"
+    },
+    "target": "Target: {date}"
   },
   "service": {
     "title": "My Services",
@@ -110,5 +116,39 @@
     },
     "responseTime": "I reply within {hours} hours",
     "cta": "Get in touch"
+  },
+  "experience": {
+    "title": "Experience",
+    "type": {
+      "freelance": "Freelance",
+      "job": "Job",
+      "internship": "Internship",
+      "volunteer": "Volunteering",
+      "project": "Project"
+    },
+    "modality": {
+      "remote": "Remote",
+      "hybrid": "Hybrid",
+      "onsite": "On-site"
+    },
+    "status": {
+      "current": "Current",
+      "inDevelopment": "In development"
+    },
+    "present": "present",
+    "filters": {
+      "all": "All",
+      "experience": "Experience",
+      "project": "Projects",
+      "milestone": "Education and certifications"
+    },
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
+    "viewProject": "View project",
+    "code": "Code",
+    "fullTimeline": "View full timeline",
+    "downloadCv": "Download CV",
+    "empty": "Nothing in this category yet.",
+    "showAll": "Show all"
   }
 }
