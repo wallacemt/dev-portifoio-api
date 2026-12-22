@@ -26,6 +26,8 @@ export const TRANSLATABLE = {
   service: ["title", "description", "category", "complexity", "deliveryTime"],
   // `org` is a proper noun — never translated.
   experience: ["role", "description", "highlights"],
+  // `byline` (autor, estúdio) is a proper noun — never translated.
+  interest: ["title", "note"],
 } as const;
 
 export type EntityName = keyof typeof TRANSLATABLE;
@@ -36,10 +38,11 @@ export function isEntityName(value: string): value is EntityName {
 
 /**
  * Per-record exceptions to the allowlist: a proper noun that lives in a field
- * which is otherwise translatable (Blueprint-003, ADR-11).
+ * which is otherwise translatable (Blueprint-003, ADR-11/ADR-14).
  */
 export function isTranslatableField(entity: EntityName, field: string, source: Record<string, unknown>): boolean {
   if (entity === "experience" && field === "role") return source.type !== "project";
+  if (entity === "interest" && field === "title") return source.translateTitle === true;
   return true;
 }
 

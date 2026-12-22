@@ -240,6 +240,25 @@ model experience {
   @@index([ownerId, active, start])
 }
 
+model interest {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  category       String // music | book | game | anime | film | series | other
+  title          String
+  translateTitle Boolean  @default(false) // título de obra não vai para a IA
+  byline         String?
+  note           String?
+  status         String? // now | favorite | done
+  url            String?
+  embedUrl       String? // sempre normalizado por normalizeSpotifyEmbed
+  order          Int      @default(0)
+  active         Boolean  @default(true)
+  ownerId        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([ownerId, category, order])
+}
+
 model service {
   id              String       @id @default(auto()) @map("_id") @db.ObjectId
   sId             String       @unique

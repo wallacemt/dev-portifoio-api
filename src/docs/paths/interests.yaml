@@ -1,0 +1,64 @@
+paths:
+  /interests/owner/{ownerId}:
+    get:
+      tags: [Interests]
+      summary: Interesses públicos (até 6 `now` e os `favorite` ativos)
+      security: []
+      parameters:
+        - { in: path, name: ownerId, required: true, schema: { type: string } }
+        - { in: query, name: language, schema: { type: string } }
+      responses:
+        '200': { description: "`{ now, favorites, manifesto, texts }`" }
+  /interests/private:
+    get:
+      tags: [Interests]
+      summary: Todos os interesses, inclusive `done` e inativos
+      responses:
+        '200': { description: Lista }
+  /interests/private/create:
+    post:
+      tags: [Interests]
+      summary: Cria um interesse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, title]
+              properties:
+                category: { type: string, enum: [music, book, game, anime, film, series, other] }
+                title: { type: string, maxLength: 120 }
+                translateTitle: { type: boolean, default: false }
+                byline: { type: string, maxLength: 120 }
+                note: { type: string, maxLength: 140 }
+                status: { type: string, enum: [now, favorite, done] }
+                url: { type: string, format: uri }
+                embedUrl: { type: string, description: "Playlist, álbum ou faixa do Spotify; só em category=music. Gravado já normalizado." }
+                active: { type: boolean, default: true }
+      responses:
+        '201': { description: Criado }
+        '400': { description: "`{ error, field, code }`" }
+  /interests/private/{id}/update:
+    put:
+      tags: [Interests]
+      summary: Atualiza (parcial; null limpa campos opcionais)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Atualizado }
+  /interests/private/reorder:
+    put:
+      tags: [Interests]
+      summary: Reordena uma categoria; `ids` deve conter exatamente os itens dela
+      responses:
+        '200': { description: Reordenado }
+        '400': { description: Ordem incompleta ou repetida }
+  /interests/private/{id}/delete:
+    delete:
+      tags: [Interests]
+      summary: Exclui o interesse e suas traduções
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Excluído }

@@ -42,6 +42,8 @@ async function findAllRecords(entity: EntityName): Promise<Record<string, unknow
       return await prisma.service.findMany();
     case "experience":
       return await prisma.experience.findMany();
+    case "interest":
+      return await prisma.interest.findMany();
     default:
       // Exhaustive over EntityName (keyof TRANSLATABLE) — unreachable, but
       // keeps the compiler honest if a new entity is ever added there.

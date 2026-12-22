@@ -150,5 +150,43 @@
     "downloadCv": "履歴書をダウンロード",
     "empty": "このカテゴリにはまだ何もありません。",
     "showAll": "すべて表示"
+  },
+  "interests": {
+    "title": "コードの向こう側",
+    "favorites": "いつも戻ってくるもの",
+    "listenOnSpotify": "Spotifyで聴く",
+    "spotifyNotice": "プレーヤーはSpotifyのコンテンツを読み込みます。",
+    "categories": {
+      "music": "音楽",
+      "book": "本",
+      "game": "ゲーム",
+      "anime": "アニメ・漫画",
+      "film": "映画",
+      "series": "ドラマ",
+      "other": "その他"
+    },
+    "status": {
+      "music": {
+        "now": "いま聴いている"
+      },
+      "book": {
+        "now": "いま読んでいる"
+      },
+      "game": {
+        "now": "いまプレイ中"
+      },
+      "anime": {
+        "now": "追いかけ中"
+      },
+      "film": {
+        "now": "鑑賞中"
+      },
+      "series": {
+        "now": "いま視聴中"
+      },
+      "other": {
+        "now": "いま"
+      }
+    }
   }
 }

@@ -9,6 +9,7 @@ import { BadgeController } from "./controllers/badgeController";
 import { CertificationController } from "./controllers/certificationController";
 import { FormationController } from "./controllers/formationController";
 import { ExperienceController } from "./controllers/experienceController";
+import { InterestController } from "./controllers/interestController";
 import { LeadController } from "./controllers/leadController";
 import { OwnerController } from "./controllers/ownerController";
 import { ProjectController } from "./controllers/projectController";
@@ -49,6 +50,8 @@ class App {
     this.app.use("/leads", new LeadController().routerPublic);
     this.app.use("/experiences/private", new ExperienceController().routerPrivate);
     this.app.use("/experiences", new ExperienceController().routerPublic);
+    this.app.use("/interests/private", new InterestController().routerPrivate);
+    this.app.use("/interests", new InterestController().routerPublic);
     this.app.use("/timeline", new TimelineController().routerPublic);
     this.app.use("/skills/private", new SkillController().routerPrivate);
     this.app.use("/skills", new SkillController().routerPublic);

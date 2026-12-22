@@ -150,5 +150,43 @@
     "downloadCv": "Baixar CV",
     "empty": "Nada nesta categoria ainda.",
     "showAll": "Ver tudo"
+  },
+  "interests": {
+    "title": "Além do código",
+    "favorites": "Sempre volto a",
+    "listenOnSpotify": "Ouvir no Spotify",
+    "spotifyNotice": "O player carrega conteúdo do Spotify.",
+    "categories": {
+      "music": "Música",
+      "book": "Livros",
+      "game": "Jogos",
+      "anime": "Animes e mangás",
+      "film": "Filmes",
+      "series": "Séries",
+      "other": "Outros"
+    },
+    "status": {
+      "music": {
+        "now": "Ouvindo agora"
+      },
+      "book": {
+        "now": "Lendo agora"
+      },
+      "game": {
+        "now": "Jogando agora"
+      },
+      "anime": {
+        "now": "Acompanhando"
+      },
+      "film": {
+        "now": "Assistindo"
+      },
+      "series": {
+        "now": "Assistindo agora"
+      },
+      "other": {
+        "now": "No momento"
+      }
+    }
   }
 }

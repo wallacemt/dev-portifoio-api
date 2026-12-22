@@ -150,5 +150,43 @@
     "downloadCv": "下载简历",
     "empty": "该分类暂无内容。",
     "showAll": "查看全部"
+  },
+  "interests": {
+    "title": "代码之外",
+    "favorites": "百看不厌",
+    "listenOnSpotify": "在 Spotify 上收听",
+    "spotifyNotice": "播放器会加载 Spotify 的内容。",
+    "categories": {
+      "music": "音乐",
+      "book": "书籍",
+      "game": "游戏",
+      "anime": "动漫",
+      "film": "电影",
+      "series": "剧集",
+      "other": "其他"
+    },
+    "status": {
+      "music": {
+        "now": "正在听"
+      },
+      "book": {
+        "now": "正在读"
+      },
+      "game": {
+        "now": "正在玩"
+      },
+      "anime": {
+        "now": "正在追"
+      },
+      "film": {
+        "now": "正在看"
+      },
+      "series": {
+        "now": "正在看"
+      },
+      "other": {
+        "now": "最近"
+      }
+    }
   }
 }

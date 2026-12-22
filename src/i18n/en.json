@@ -150,5 +150,43 @@
     "downloadCv": "Download CV",
     "empty": "Nothing in this category yet.",
     "showAll": "Show all"
+  },
+  "interests": {
+    "title": "Beyond the code",
+    "favorites": "I always come back to",
+    "listenOnSpotify": "Listen on Spotify",
+    "spotifyNotice": "The player loads content from Spotify.",
+    "categories": {
+      "music": "Music",
+      "book": "Books",
+      "game": "Games",
+      "anime": "Anime and manga",
+      "film": "Films",
+      "series": "Series",
+      "other": "Other"
+    },
+    "status": {
+      "music": {
+        "now": "Listening now"
+      },
+      "book": {
+        "now": "Reading now"
+      },
+      "game": {
+        "now": "Playing now"
+      },
+      "anime": {
+        "now": "Following"
+      },
+      "film": {
+        "now": "Watching"
+      },
+      "series": {
+        "now": "Watching now"
+      },
+      "other": {
+        "now": "Right now"
+      }
+    }
   }
 }
