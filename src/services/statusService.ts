@@ -1,6 +1,17 @@
 import type { JsonValue } from "@prisma/client/runtime/library";
+import { version } from "../../package.json";
 import { env } from "../env";
 import { prisma } from "../prisma/prismaClient";
+
+export const serverStatus = () => ({
+  status: "healthy",
+  versao: version,
+  ambiente: env.NODE_ENV || "development",
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  versao_node: process.version,
+  plataforma: process.platform,
+  regiao: "oregon-us-west",
+});
 
 export class StatusService {
   async getStatus() {
@@ -13,21 +24,6 @@ export class StatusService {
     } = {
       status: "",
       latencia: "",
-    };
-    const server: {
-      status: string;
-      ambiente: string;
-      timezone: string;
-      versao_node: string;
-      plataforma: string;
-      regiao: string;
-    } = {
-      status: "healthy",
-      ambiente: env.NODE_ENV || "development",
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      versao_node: process.version,
-      plataforma: process.platform,
-      regiao: "oregon-us-west",
     };
 
     try {
@@ -48,7 +44,7 @@ export class StatusService {
     return {
       updatedAt: new Date().toISOString(),
       database,
-      server,
+      server: serverStatus(),
     };
   }
 }

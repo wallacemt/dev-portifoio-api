@@ -87,3 +87,36 @@ jobs:
           push: true
           tags: ${{ steps.tag.outputs.tags }}
           labels: ${{ steps.tag.outputs.labels }}
+
+  # Versão nova no package.json vira tag, release e imagem versionada. Sem mudança de versão, não faz nada.
+  release:
+    name: Tag e release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: docker
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE: wallacestm/portifolio-backend
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verificar a versão
+        id: version
+        run: |
+          tag="v$(jq -r .version package.json)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then echo "new=false"; else echo "new=true"; fi >> "$GITHUB_OUTPUT"
+      - name: Login to DockerHub
+        if: steps.version.outputs.new == 'true'
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Publicar a imagem versionada e a release
+        if: steps.version.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          docker buildx imagetools create -t "$IMAGE:$TAG" "$IMAGE:sha-${GITHUB_SHA::7}"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
