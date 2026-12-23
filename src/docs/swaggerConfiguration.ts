@@ -1,4 +1,5 @@
 import swaggerJSDoc from 'swagger-jsdoc';
+import { version } from '../../package.json';
 import { env } from '../env';
 
 export const swaggerOptions = {
@@ -6,7 +7,7 @@ export const swaggerOptions = {
     openapi: '3.0.0',
     info: {
       title: 'Developer Portfolio API',
-      version: '1.0.0',
+      version,
       description:
         'Documentação da API de portfólio pessoal com autenticação e CRUDs.',
     },
