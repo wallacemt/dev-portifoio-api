@@ -15,6 +15,7 @@ import { McpController } from "./controllers/mcpController";
 import { McpTokenController } from "./controllers/mcpTokenController";
 import { OwnerController } from "./controllers/ownerController";
 import { ProjectController } from "./controllers/projectController";
+import { ReviewController } from "./controllers/reviewController";
 import { ServicesOwnerController } from "./controllers/servicesController";
 import { SkillController } from "./controllers/skillController";
 import { StatusController } from "./controllers/statusController";
@@ -54,6 +55,8 @@ class App {
     this.app.use("/experiences", new ExperienceController().routerPublic);
     this.app.use("/interests/private", new InterestController().routerPrivate);
     this.app.use("/interests", new InterestController().routerPublic);
+    this.app.use("/reviews/private", new ReviewController().routerPrivate);
+    this.app.use("/reviews", new ReviewController().routerPublic);
     this.app.use("/timeline", new TimelineController().routerPublic);
     this.app.use("/mcp-tokens/private", new McpTokenController().routerPrivate);
     this.app.use("/mcp", new McpController().router);
@@ -104,7 +107,7 @@ class App {
     );
     this.app.use(requestLogger);
     // Antes do parser global: rota pública de escrita não aceita 15 MB.
-    this.app.use("/leads", express.json({ limit: "32kb" }));
+    this.app.use(["/leads", "/reviews"], express.json({ limit: "32kb" }));
     this.app.use(express.json({ limit: "15mb" }));
   }
   listen(port: number | string) {

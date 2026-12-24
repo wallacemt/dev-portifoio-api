@@ -126,6 +126,8 @@ Pedidos livres também funcionam:
 - **Modelo de IA das traduções**: configuração do sistema.
 - **Arquivos do seu computador**: o MCP recebe imagens por URL pública. Para um
   arquivo local, use o admin.
+- **Avaliações de colegas e clientes**: são dados de outras pessoas, e publicar
+  o recado de alguém é decisão do dono.
 - **Serviços da landing**: ainda não há rota de edição na API.
 
 O motivo de cada rota está em `src/mcp/coverage.ts`.

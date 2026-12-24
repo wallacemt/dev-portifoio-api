@@ -260,6 +260,27 @@ model interest {
   @@index([ownerId, category, order])
 }
 
+// Recado de colega ou cliente. Só aparece no site depois de aprovado.
+model review {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  role         String?
+  relationship String // colleague | client | classmate | other
+  aspect       String // developer | person
+  message      String // não vai para a tradução: são palavras de outra pessoa
+  link         String?
+  figure       String? // xilogravura escolhida; ausente nos recados antigos
+  color        String? // cor do papel; ausente nos recados antigos
+  language     String
+  status       String   @default("pending") // pending | approved | rejected
+  consentAt    DateTime
+  ownerId      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([ownerId, status, createdAt])
+}
+
 // Token pessoal do servidor MCP. O valor só existe na resposta da criação.
 model mcpToken {
   id         String    @id @default(auto()) @map("_id") @db.ObjectId

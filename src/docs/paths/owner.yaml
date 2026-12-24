@@ -329,7 +329,7 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '200': { description: "`{ newLeads, projects, heroMissing, translations, overdueCertifications, pricingReviewDue }`" }
+        '200': { description: "`{ newLeads, pendingReviews, projects, heroMissing, translations, overdueCertifications, pricingReviewDue }`" }
         '401': { description: Token de autenticação ausente ou inválido }
   /owner/private/project-visits:
     get:

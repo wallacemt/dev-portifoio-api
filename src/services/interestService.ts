@@ -18,17 +18,21 @@ export class InterestService {
   async findPublic(ownerId: string, language?: string) {
     if (!OBJECT_ID.test(ownerId)) throw new Exception("ID de owner inválido", 400);
     const [rows, owner] = await Promise.all([
-      prisma.interest.findMany({ where: { ownerId, active: true, status: { in: ["now", "favorite"] } }, orderBy: byOrder }),
+      prisma.interest.findMany({ where: { ownerId, active: true }, orderBy: byOrder }),
       prisma.owner.findUnique({ where: { id: ownerId }, select: { id: true, manifesto: true } }),
     ]);
     const [interests, owners] = await Promise.all([
       applyTranslations("interest", rows, language),
       applyTranslations("owner", owner ? [owner] : [], language),
     ]);
-    const withStatus = (status: string) => interests.filter((row) => row.status === status).map(toPublic);
+    const now = interests.filter(({ status }) => status === "now").slice(0, MAX_NOW);
+    const favorites = interests.filter(({ status }) => status === "favorite");
+    const shown = new Set([...now, ...favorites]);
     return {
-      now: withStatus("now").slice(0, MAX_NOW),
-      favorites: withStatus("favorite"),
+      now: now.map(toPublic),
+      favorites: favorites.map(toPublic),
+      // Sem status ou concluído também conta quem a pessoa é.
+      others: interests.filter((row) => !shown.has(row)).map(toPublic),
       manifesto: owners[0]?.manifesto ?? null,
       texts: getUiTexts("interests", language),
     };
