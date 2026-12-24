@@ -12,6 +12,10 @@ export const LEAD_LIMITS = {
     { max: 20, seconds: DAY },
   ],
   email: [{ max: 3, seconds: DAY }],
+  review: [
+    { max: 3, seconds: HOUR },
+    { max: 6, seconds: DAY },
+  ],
   enrich: [{ max: 20, seconds: HOUR }],
 } as const;
 

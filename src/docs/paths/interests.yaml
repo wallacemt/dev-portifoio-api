@@ -8,7 +8,7 @@ paths:
         - { in: path, name: ownerId, required: true, schema: { type: string } }
         - { in: query, name: language, schema: { type: string } }
       responses:
-        '200': { description: "`{ now, favorites, manifesto, texts }`" }
+        '200': { description: "`{ now, favorites, others, manifesto, texts }`" }
   /interests/private:
     get:
       tags: [Interests]

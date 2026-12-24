@@ -86,6 +86,10 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Project GET /:id/metrics": tool("get_project_metrics"),
   "Project POST /:id/capture": tool("capture_project_screens"),
 
+  "Review GET /": skip("Avaliações trazem dados de outras pessoas; ficam no painel admin"),
+  "Review PUT /:id/status": skip("Publicar o recado de alguém é decisão do dono"),
+  "Review DELETE /:id/delete": DELETION,
+
   "Skill POST /create": tool("create_skill"),
   "Skill PUT /:id/update": tool("update_skill"),
   "Skill DELETE /:id/delete": DELETION,

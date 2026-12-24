@@ -10,9 +10,10 @@ export class AdminOverviewService {
   private pricing = new PricingService();
 
   async getOverview(ownerId: string) {
-    const [owner, newLeads, projects, certifications, pending, failed, { pricing }] = await Promise.all([
+    const [owner, newLeads, pendingReviews, projects, certifications, pending, failed, { pricing }] = await Promise.all([
       prisma.owner.findUnique({ where: { id: ownerId } }),
       prisma.lead.count({ where: { ownerId, status: "new" } }),
+      prisma.review.count({ where: { ownerId, status: "pending" } }),
       prisma.project.findMany({
         where: { ownerId },
         select: { id: true, title: true, activate: true, deployment: true, screenshots: true, umamiWebsiteId: true },
@@ -31,6 +32,7 @@ export class AdminOverviewService {
 
     return {
       newLeads,
+      pendingReviews,
       projects: {
         total: projects.length,
         active: active.length,

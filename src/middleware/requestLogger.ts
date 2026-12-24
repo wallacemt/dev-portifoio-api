@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from "express";
 import { env } from "../env";
 
 // Dados pessoais, tokens e senhas: nem corpo nem query string vão para o log.
-const SENSITIVE_ROUTES = /^\/(leads|mcp|mcp-tokens|auth)(\/|\?|$)/;
+const SENSITIVE_ROUTES = /^\/(leads|reviews|mcp|mcp-tokens|auth)(\/|\?|$)/;
 
 export const requestLogger = (req: Request, res: Response, next: NextFunction) => {
   const start = performance.now();

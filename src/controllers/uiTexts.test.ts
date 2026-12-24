@@ -8,7 +8,7 @@ const app = express().use('/utilis', new UtilisController().routerPublic);
 
 describe('static landing and video UI text contexts', () => {
   for (const language of SUPPORTED_LANGUAGES) {
-    for (const context of ['landing', 'videos']) {
+    for (const context of ['landing', 'videos', 'footer', 'reviews', 'pages']) {
       it(`serves the complete ${context} catalog in ${language}`, async () => {
         const response = await request(app)
           .get('/utilis/ui-texts')
