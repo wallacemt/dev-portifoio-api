@@ -136,6 +136,7 @@ describe('ReviewService', () => {
     ]);
     stub(prisma.review, 'findMany', findMany);
     stub(prisma.review, 'count', async () => 1);
+    stub(prisma.translation, 'findMany', async () => []);
     const { reviews, texts } = await new ReviewService().findPublic(OWNER, {
       language: 'en',
     });
@@ -156,6 +157,7 @@ describe('ReviewService', () => {
     );
     stub(prisma.review, 'findMany', findMany);
     stub(prisma.review, 'count', async () => 30);
+    stub(prisma.translation, 'findMany', async () => []);
     const { meta } = await new ReviewService().findPublic(OWNER, {
       page: '2',
       limit: '24',
@@ -179,6 +181,66 @@ describe('ReviewService', () => {
         new ReviewService().findPublic(OWNER, bad)
       ).rejects.toMatchObject({ status: 400 });
     }
+  });
+
+  it('sends a review to translation only when approved, and never its author', async () => {
+    const queued: { language: string }[] = [];
+    const removed = jest.fn(async () => ({ count: 0 }));
+    stub(prisma.review, 'findFirst', async () => ({ id: ID }));
+    stub(
+      prisma.review,
+      'update',
+      async ({ data }: { data: { status: string } }) => ({
+        ...valid,
+        id: ID,
+        role: null,
+        language: 'en',
+        status: data.status,
+      })
+    );
+    stub(prisma.translation, 'findUnique', async () => null);
+    stub(
+      prisma.translation,
+      'upsert',
+      async ({ create }: { create: { language: string } }) =>
+        queued.push(create)
+    );
+    stub(prisma.translation, 'deleteMany', removed);
+    const service = new ReviewService();
+    await service.updateStatus(ID, OWNER, { status: 'rejected' });
+    expect(queued).toHaveLength(0);
+    expect(removed).toHaveBeenCalledTimes(1);
+    await service.updateStatus(ID, OWNER, { status: 'approved' });
+    const languages = queued.map(({ language }) => language);
+    expect(languages).toContain('pt');
+    expect(languages).not.toContain('en');
+    expect(JSON.stringify(queued)).not.toContain(valid.name);
+  });
+
+  it('serves the translation together with the original words', async () => {
+    const row = {
+      ...valid,
+      id: ID,
+      role: 'Tech lead',
+      language: 'en',
+      link: null,
+      figure: null,
+      color: null,
+      createdAt: new Date(),
+    };
+    stub(prisma.review, 'findMany', async () => [row]);
+    stub(prisma.review, 'count', async () => 1);
+    stub(prisma.translation, 'findMany', async () => [
+      { entityId: ID, fields: { message: 'Traduzido', role: 'Líder técnico' } },
+    ]);
+    const { reviews } = await new ReviewService().findPublic(OWNER, {
+      language: 'pt',
+    });
+    expect(reviews[0]).toMatchObject({
+      message: 'Traduzido',
+      role: 'Líder técnico',
+      original: { message: valid.message, role: 'Tech lead' },
+    });
   });
 
   it('refuses to change a review from another owner or to an unknown status', async () => {

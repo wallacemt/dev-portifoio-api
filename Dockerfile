@@ -30,6 +30,7 @@ ENV PORT=8081
 
 EXPOSE 8081
 
-RUN apk add --no-cache curl
+# ffmpeg corta e nivela as músicas da rádio.
+RUN apk add --no-cache curl ffmpeg
 
 CMD ["bun", "dist/src/app.js"]

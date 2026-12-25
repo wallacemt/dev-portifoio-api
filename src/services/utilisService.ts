@@ -17,6 +17,7 @@ interface NavbarTexts {
       home: string;
       projects: string;
       skills: string;
+      experience: string;
       services: string;
       formation: string;
     };
@@ -30,6 +31,7 @@ const navbarRoutes: { key: keyof NavbarTexts["navbar"]["items"]; path: string }[
   { key: "home", path: "/" },
   { key: "projects", path: "/projects" },
   { key: "skills", path: "/skills" },
+  { key: "experience", path: "/experience" },
   { key: "services", path: "/services" },
   { key: "formation", path: "/formation" },
 ];

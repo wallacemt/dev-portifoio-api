@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { env } from "../env";
 import { devDebugger } from "../utils/devDebugger";
-import { type EntityName, pickTranslatableFields } from "./translatableFields";
+import { canTranslate, type EntityName, pickTranslatableFields, sourceLanguageOf, targetLanguages } from "./translatableFields";
 import { TranslationRepository } from "./translationRepository";
 
 const translationRepository = new TranslationRepository();
@@ -40,11 +40,12 @@ export async function enqueueTranslation(
   source: Record<string, unknown>,
 ): Promise<void> {
   try {
+    if (!canTranslate(entity, source)) return;
     const sourceHash = hashTranslatableSubset(entity, source);
 
     await withTimeout(
       Promise.all(
-        env.SUPPORTED_LANGUAGES.map(async (language) => {
+        targetLanguages(env.SUPPORTED_LANGUAGES, sourceLanguageOf(entity, source)).map(async (language) => {
           const existing = await translationRepository.findExisting(entity, entityId, language);
           // Same hash means the translatable subset hasn't changed — including
           // a `failed` row, which only recovers on real content change or an

@@ -267,7 +267,7 @@ model review {
   role         String?
   relationship String // colleague | client | classmate | other
   aspect       String // developer | person
-  message      String // não vai para a tradução: são palavras de outra pessoa
+  message      String // traduzido só depois de aprovado; o original vai junto na rota pública
   link         String?
   figure       String? // xilogravura escolhida; ausente nos recados antigos
   color        String? // cor do papel; ausente nos recados antigos

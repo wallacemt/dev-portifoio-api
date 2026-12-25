@@ -45,6 +45,12 @@ const envSchema = z.object({
   // Captura de telas (browserless). Sem a URL, a rota responde 503.
   SCREENSHOT_API_URL: z.string().optional(),
   SCREENSHOT_API_TOKEN: z.string().optional(),
+  // Rádio: armazém de objetos compatível com S3 (Garage). Sem as três primeiras,
+  // a rádio fica fora do ar e a tela de músicas responde 503.
+  RADIO_S3_ENDPOINT: z.string().optional(),
+  RADIO_S3_ACCESS_KEY: z.string().optional(),
+  RADIO_S3_SECRET_KEY: z.string().optional(),
+  RADIO_S3_BUCKET: z.string().default("radio"),
   // Leads (ADR-04/ADR-19). Sem as três chaves, /leads responde 503 e nada é
   // gravado em claro — o resto da API continua no ar.
   TURNSTILE_SECRET_KEY: z.string().optional(),
