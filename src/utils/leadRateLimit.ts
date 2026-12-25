@@ -7,16 +7,18 @@ const DAY = 86_400;
 const MAX_MEMORY_ENTRIES = 10_000;
 
 export const LEAD_LIMITS = {
+  // Conta toda tentativa, também as que falham: folga para quem corrige e tenta de novo, ou divide a rede.
   ip: [
-    { max: 5, seconds: HOUR },
-    { max: 20, seconds: DAY },
+    { max: 30, seconds: HOUR },
+    { max: 100, seconds: DAY },
   ],
-  email: [{ max: 3, seconds: DAY }],
+  // Conta só pedidos aceitos: impede usar o agradecimento para encher a caixa de outra pessoa.
+  email: [{ max: 10, seconds: DAY }],
   review: [
     { max: 3, seconds: HOUR },
     { max: 6, seconds: DAY },
   ],
-  enrich: [{ max: 20, seconds: HOUR }],
+  enrich: [{ max: 60, seconds: HOUR }],
 } as const;
 
 const memory = new Map<string, { count: number; expiresAt: number }>();

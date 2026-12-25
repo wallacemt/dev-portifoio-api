@@ -5,6 +5,8 @@ import { Exception } from "./exception";
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const TIMEOUT_MS = 3000;
+/** O formulário precisa enviar a mesma ação (`portifolio-ws`, `Contact/turnstile.ts`). */
+const LEAD_ACTION = "lead";
 
 /**
  * `unavailable` = o Cloudflare não respondeu: o lead é aceito como
@@ -27,6 +29,7 @@ export async function verifyTurnstile(token: string, ip: string): Promise<"ok" |
     if (response.status >= 500) return "unavailable";
     const result = (await response.json()) as {
       success?: boolean;
+      "error-codes"?: string[];
       hostname?: string;
       action?: string;
       metadata?: { result_with_testing_key?: boolean };
@@ -36,9 +39,13 @@ export async function verifyTurnstile(token: string, ip: string): Promise<"ok" |
       return result.success ? "ok" : "invalid";
     }
     const allowed = env.TURNSTILE_ALLOWED_HOSTNAMES.split(",").map((host) => host.trim());
-    return result.success === true && result.action === "lead" && allowed.includes(result.hostname ?? "")
-      ? "ok"
-      : "invalid";
+    if (result.success === true && result.action === LEAD_ACTION && allowed.includes(result.hostname ?? "")) return "ok";
+    // Também em produção: sem o motivo, uma configuração errada parece robô. Nada aqui identifica a pessoa.
+    // biome-ignore lint: o motivo da recusa precisa aparecer no log
+    console.warn(
+      `Turnstile recusou: ${JSON.stringify({ errors: result["error-codes"], action: result.action, hostname: result.hostname })}`
+    );
+    return "invalid";
   } catch (error) {
     devDebugger("Turnstile indisponível", error, "warn");
     return "unavailable";
