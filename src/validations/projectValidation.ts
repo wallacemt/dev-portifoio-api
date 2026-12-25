@@ -25,6 +25,8 @@ export const projectSchema = z.object({
     .min(1, { message: "O projeto deve ter pelo menos uma tecnologia" }),
   screenshots: z.array(image("A URL da imagem deve ser valida")),
   deployment: clearable(z.string().url({ message: "A URL do deploy deve ser valida" })),
+  /** Página de apresentação, quando não é a mesma do deploy. Aparece na tela do computador do site. */
+  landing: clearable(z.string().url({ message: "A URL da landing deve ser valida" })),
   backend: clearable(z.string().url({ message: "A URL do backend deve ser valida" })),
   frontend: clearable(z.string().url({ message: "A URL do frontend deve ser valida" })),
   previewImage: image("A URL da imagem de preview deve ser valida"),

@@ -15,6 +15,8 @@ const fakeProject = {
   previewImage: "https://exemplo.com/preview.jpg",
   logoUrl: null,
   deployment: null,
+  landing: null,
+  landingImage: null,
   backend: null,
   frontend: null,
   videos: [],

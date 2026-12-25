@@ -9,9 +9,9 @@ export const projectUmamiSchema = z.discriminatedUnion("action", [
 
 export const projectCaptureSchema = z
   .object({
-    /** Caminhos dentro do site do projeto, ex.: "/" ou "/login". */
+    /** Caminhos dentro do site do projeto, ex.: "/" ou "/login". Sem efeito em `landing`, que abre o próprio link. */
     paths: z.array(z.string().trim().min(1).max(500)).min(1).max(4, "No máximo 4 telas por vez").default(["/"]),
-    target: z.enum(["preview", "screenshots"]).default("preview"),
+    target: z.enum(["preview", "screenshots", "landing"]).default("preview"),
     /** Só para `screenshots`: acrescenta à galeria ou substitui tudo. */
     mode: z.enum(["append", "replace"]).default("append"),
     viewport: z.enum(["desktop", "mobile"]).default("desktop"),

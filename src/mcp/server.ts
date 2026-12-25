@@ -176,7 +176,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     prisma.project.findMany({
       where: { ownerId },
       orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, description: true, techs: true, deployment: true, activate: true, umamiWebsiteId: true },
+      select: { id: true, title: true, description: true, techs: true, deployment: true, landing: true, activate: true, umamiWebsiteId: true },
     })
   );
   tool("get_project", { title: "Ver projeto completo", input: z.object({ id: objectId }) }, ({ id }) =>
@@ -291,7 +291,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
       await insights.getProject(id, ownerId);
       return await projects.updateProject({ ...patch, ...(techs ? { techs: lowercase(techs) } : {}), lastUpdate: new Date() }, id);
     },
-    "Sem previewImage, um projeto novo com `deployment` recebe a capa por captura automática da página inicial."
+    "Sem previewImage, um projeto novo com `deployment` recebe a capa por captura automática da página inicial. `landing` é a página de apresentação, quando não é a do deploy."
   );
   crud(
     "skill",
@@ -418,11 +418,11 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     {
       title: "Capturar telas de um projeto",
       description:
-        "Abre páginas do deploy do projeto, grava as capturas e devolve as imagens. target=preview troca a capa (uma página); target=screenshots atualiza a galeria (mode append ou replace). Só páginas públicas do próprio projeto.",
+        "Abre páginas do deploy do projeto, grava as capturas e devolve as imagens. target=preview troca a capa (uma página); target=screenshots atualiza a galeria (mode append ou replace); target=landing refaz a imagem da landing (campo `landing`), que aparece na tela do computador do site. Só páginas públicas do próprio projeto.",
       input: z.object({
         id: objectId,
         paths: z.array(z.string().min(1).max(500)).min(1).max(4).default(["/"]).describe('Caminhos no site, ex.: "/login"'),
-        target: z.enum(["preview", "screenshots"]).default("preview"),
+        target: z.enum(["preview", "screenshots", "landing"]).default("preview"),
         mode: z.enum(["append", "replace"]).default("append"),
         viewport: z.enum(["desktop", "mobile"]).default("desktop"),
         fullPage: z.boolean().default(false),
@@ -433,8 +433,8 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     async ({ id, ...input }) => {
       if (input.target === "preview" && input.paths.length > 1) throw new Exception("A imagem de capa usa uma única tela", 400);
       const { project, captures } = await insights.capture(id, ownerId, input);
-      const { previewImage, screenshots } = project;
-      const summary = { previewImage, screenshots, captures: captures.map(({ page, url }) => ({ page, url })) };
+      const { previewImage, screenshots, landingImage } = project;
+      const summary = { previewImage, screenshots, landingImage, captures: captures.map(({ page, url }) => ({ page, url })) };
       // Página inteira passa fácil do limite de altura de imagem dos modelos: vai só a URL.
       const images = input.fullPage ? [] : captures.map(({ image }) => image.toString("base64"));
       return {

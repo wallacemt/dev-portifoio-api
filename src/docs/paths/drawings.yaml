@@ -1,0 +1,22 @@
+paths:
+  /utilis/drawings:
+    get:
+      tags: [Utilis]
+      summary: Os 5 desenhos mais recentes de @w_stm_arts no Instagram
+      description: |
+        Lista em cache por 1 hora. Vazia sem `INSTAGRAM_ACCESS_TOKEN`; com o Instagram
+        fora do ar, vale a última leitura boa.
+      security: []
+      responses:
+        '200': { description: "`[{ id, title, permalink, postedAt, image }]`; `title` é null quando a legenda não tem texto e `image` é um caminho desta API" }
+  /utilis/drawings/{id}/image:
+    get:
+      tags: [Utilis]
+      summary: Imagem de um dos desenhos listados
+      security: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Imagem, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        '404': { description: Desenho fora da lista }
+        '502': { description: O Instagram não entregou a imagem }

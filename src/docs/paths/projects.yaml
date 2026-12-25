@@ -384,7 +384,7 @@ paths:
   /projects/private/{id}/capture:
     post:
       tags: [Projects]
-      summary: Captura telas do deploy do projeto e atualiza a capa ou a galeria
+      summary: Captura telas do projeto e atualiza a capa, a galeria ou a imagem da landing
       description: Só abre páginas da mesma origem do deploy, em endereço público.
       security:
         - bearerAuth: []
@@ -397,7 +397,7 @@ paths:
               type: object
               properties:
                 paths: { type: array, maxItems: 4, items: { type: string }, default: ["/"] }
-                target: { type: string, enum: [preview, screenshots], default: preview }
+                target: { type: string, enum: [preview, screenshots, landing], default: preview }
                 mode: { type: string, enum: [append, replace], default: append }
                 viewport: { type: string, enum: [desktop, mobile], default: desktop }
                 fullPage: { type: boolean, default: false }

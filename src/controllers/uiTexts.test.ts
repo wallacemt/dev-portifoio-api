@@ -6,6 +6,9 @@ import { UtilisController } from './utilisController';
 
 const app = express().use('/utilis', new UtilisController().routerPublic);
 
+/** Todos os textos, inclusive os de blocos e listas. */
+const leaves = (value: unknown): unknown[] => (value && typeof value === 'object' ? Object.values(value).flatMap(leaves) : [value]);
+
 describe('static landing and video UI text contexts', () => {
   for (const language of SUPPORTED_LANGUAGES) {
     for (const context of ['landing', 'videos', 'footer', 'reviews', 'pages']) {
@@ -16,7 +19,7 @@ describe('static landing and video UI text contexts', () => {
         expect(response.status).toBe(200);
         expect(response.body).toEqual(getUiTexts(context, language));
         expect(
-          Object.values(response.body).every(
+          leaves(response.body).every(
             (value) => typeof value === 'string' && value.length > 0
           )
         ).toBe(true);

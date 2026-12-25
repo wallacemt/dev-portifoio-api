@@ -1,5 +1,6 @@
 import { type Request, type Response, Router } from "express";
 import { TranslationService } from "../services/aiService";
+import { InstagramService } from "../services/instagramService";
 import { UtilisService } from "../services/utilisService";
 import { YoutubeService } from "../services/youtubeService";
 import { getUiTexts } from "../i18n";
@@ -23,6 +24,7 @@ export class UtilisController {
   utilisService = new UtilisService();
   translationService = new TranslationService();
   youtubeService = YoutubeService();
+  instagramService = new InstagramService();
   constructor() {
     this.routerPublic = Router();
     this.routesPublic();
@@ -36,6 +38,8 @@ export class UtilisController {
     this.routerPublic.post("/test-translation", this.testTranslation.bind(this));
     this.routerPublic.get("/ai-models", this.aiModels.bind(this));
     this.routerPublic.get("/youtube-videos", this.getYoutubeVideos.bind(this));
+    this.routerPublic.get("/drawings", this.getDrawings.bind(this));
+    this.routerPublic.get("/drawings/:id/image", this.getDrawingImage.bind(this));
   }
 
   getUiTexts(req: Request, res: Response) {
@@ -143,6 +147,25 @@ export class UtilisController {
   async aiModels(_req: Request, res: Response) {
     try {
       res.json(await TranslationService.listModels()).status(200);
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getDrawings(_req: Request, res: Response) {
+    try {
+      res.status(200).json(await this.instagramService.list());
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getDrawingImage(req: Request, res: Response) {
+    try {
+      const { type, body } = await this.instagramService.image(req.params.id || "");
+      // A foto de uma postagem não muda: quem já baixou não pede de novo.
+      res.set({ "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
+      res.status(200).send(body);
     } catch (error) {
       errorFilter(error, res);
     }

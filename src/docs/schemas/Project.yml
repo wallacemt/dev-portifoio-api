@@ -36,6 +36,10 @@ components:
           type: string
           example: "https://meu-projeto.vercel.app"
           description: "URL do projeto em produção"
+        landing:
+          type: string
+          example: "https://meu-projeto.com/apresentacao"
+          description: "Página de apresentação do projeto, quando não é a do deploy"
         backend:
           type: string
           example: "https://github.com/usuario/projeto-backend"
@@ -100,6 +104,10 @@ components:
           type: string
           example: "https://meu-projeto.vercel.app"
           description: "URL do projeto em produção"
+        landing:
+          type: string
+          example: "https://meu-projeto.com/apresentacao"
+          description: "Página de apresentação do projeto, quando não é a do deploy"
         backend:
           type: string
           example: "https://github.com/usuario/projeto-backend"
@@ -142,6 +150,10 @@ components:
         deployment:
           type: string
           example: "https://meu-projeto-v2.vercel.app"
+        landing:
+          type: string
+          example: "https://meu-projeto.com/apresentacao"
+          description: "Página de apresentação do projeto, quando não é a do deploy"
         backend:
           type: string
           example: "https://github.com/usuario/projeto-backend-v2"
