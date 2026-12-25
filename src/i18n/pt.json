@@ -170,7 +170,7 @@
       "lamp": "Abajur: acender ou apagar",
       "computer": "Computador: ver projetos",
       "controller": "Controle: apertar um botão",
-      "easel": "Cavalete: mudar as cores da pintura",
+      "easel": "Cavalete: ver outro desenho meu",
       "cat": "Fazer carinho no gato Olavo",
       "loading": "Afinando",
       "ready": "Tudo pronto",
@@ -274,7 +274,15 @@
     },
     "description": "O que eu escuto, leio, jogo e assisto quando fecho o editor. Muito do que eu construo começa aqui.",
     "andMore": "E mais…",
-    "andMoreNote": "Estes são só alguns. Se eu fosse pendurar tudo de que gosto, faltaria parede."
+    "andMoreNote": "Estes são só alguns. Se eu fosse pendurar tudo de que gosto, faltaria parede.",
+    "drawings": {
+      "title": "Meus desenhos",
+      "technique": "Desenho meu, em lápis de cor",
+      "view": "Ver o desenho inteiro",
+      "previous": "Desenho anterior",
+      "next": "Próximo desenho",
+      "close": "Fechar"
+    }
   },
   "footer": {
     "windows": "Cada janela acesa é um dia com código no GitHub.",

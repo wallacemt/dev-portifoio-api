@@ -170,7 +170,7 @@
       "lamp": "Lámpara: encender o apagar",
       "computer": "Computadora: ver proyectos",
       "controller": "Mando: pulsar un botón",
-      "easel": "Caballete: cambiar los colores de la pintura",
+      "easel": "Caballete: ver otro dibujo mío",
       "cat": "Acariciar al gato Olavo",
       "loading": "Afinando",
       "ready": "Todo listo",
@@ -274,7 +274,15 @@
     },
     "description": "Lo que escucho, leo, juego y veo cuando cierro el editor. Mucho de lo que construyo empieza aquí.",
     "andMore": "Y más…",
-    "andMoreNote": "Estos son solo algunos. Si colgara todo lo que me gusta, me faltaría pared."
+    "andMoreNote": "Estos son solo algunos. Si colgara todo lo que me gusta, me faltaría pared.",
+    "drawings": {
+      "title": "Mis dibujos",
+      "technique": "Dibujo mío, con lápices de colores",
+      "view": "Ver el dibujo completo",
+      "previous": "Dibujo anterior",
+      "next": "Dibujo siguiente",
+      "close": "Cerrar"
+    }
   },
   "footer": {
     "windows": "Cada ventana encendida es un día con código en GitHub.",

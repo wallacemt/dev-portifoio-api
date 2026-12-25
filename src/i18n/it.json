@@ -170,7 +170,7 @@
       "lamp": "Lampada: accendi o spegni",
       "computer": "Computer: vedi i progetti",
       "controller": "Controller: premi un pulsante",
-      "easel": "Cavalletto: cambia i colori del dipinto",
+      "easel": "Cavalletto: vedi un altro mio disegno",
       "cat": "Accarezza il gatto Olavo",
       "loading": "Accordatura in corso",
       "ready": "Tutto pronto",
@@ -274,7 +274,15 @@
     },
     "description": "Quello che ascolto, leggo, gioco e guardo quando chiudo l'editor. Molto di ciò che costruisco nasce qui.",
     "andMore": "E altro…",
-    "andMoreNote": "Questi sono solo alcuni. Se appendessi tutto ciò che mi piace, finirebbe la parete."
+    "andMoreNote": "Questi sono solo alcuni. Se appendessi tutto ciò che mi piace, finirebbe la parete.",
+    "drawings": {
+      "title": "I miei disegni",
+      "technique": "Disegnato da me con matite colorate",
+      "view": "Vedi il disegno intero",
+      "previous": "Disegno precedente",
+      "next": "Disegno successivo",
+      "close": "Chiudi"
+    }
   },
   "footer": {
     "windows": "Ogni finestra accesa è un giorno con codice su GitHub.",

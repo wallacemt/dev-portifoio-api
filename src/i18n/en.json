@@ -170,7 +170,7 @@
       "lamp": "Lamp: turn on or off",
       "computer": "Computer: see projects",
       "controller": "Controller: press a button",
-      "easel": "Easel: change the painting's colors",
+      "easel": "Easel: see another of my drawings",
       "cat": "Pet Olavo the cat",
       "loading": "Tuning up",
       "ready": "All set",
@@ -274,7 +274,15 @@
     },
     "description": "What I listen to, read, play and watch when I close the editor. Much of what I build starts here.",
     "andMore": "And more…",
-    "andMoreNote": "These are just a few. If I hung everything I like, I would run out of wall."
+    "andMoreNote": "These are just a few. If I hung everything I like, I would run out of wall.",
+    "drawings": {
+      "title": "My drawings",
+      "technique": "Drawn by me in colored pencil",
+      "view": "See the full drawing",
+      "previous": "Previous drawing",
+      "next": "Next drawing",
+      "close": "Close"
+    }
   },
   "footer": {
     "windows": "Every lit window is a day with code on GitHub.",

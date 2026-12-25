@@ -170,7 +170,7 @@
       "lamp": "Lampe : allumer ou éteindre",
       "computer": "Ordinateur : voir les projets",
       "controller": "Manette : appuyer sur un bouton",
-      "easel": "Chevalet : changer les couleurs du tableau",
+      "easel": "Chevalet : voir un autre de mes dessins",
       "cat": "Caresser le chat Olavo",
       "loading": "On accorde les instruments",
       "ready": "Tout est prêt",
@@ -274,7 +274,15 @@
     },
     "description": "Ce que j'écoute, lis, joue et regarde quand je ferme l'éditeur. Une bonne part de ce que je construis commence ici.",
     "andMore": "Et plus…",
-    "andMoreNote": "En voici quelques-uns. Si j'accrochais tout ce que j'aime, je manquerais de mur."
+    "andMoreNote": "En voici quelques-uns. Si j'accrochais tout ce que j'aime, je manquerais de mur.",
+    "drawings": {
+      "title": "Mes dessins",
+      "technique": "Dessiné par moi aux crayons de couleur",
+      "view": "Voir le dessin en entier",
+      "previous": "Dessin précédent",
+      "next": "Dessin suivant",
+      "close": "Fermer"
+    }
   },
   "footer": {
     "windows": "Chaque fenêtre allumée est un jour avec du code sur GitHub.",
