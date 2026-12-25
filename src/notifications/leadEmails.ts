@@ -105,12 +105,19 @@ function details(lead: DecryptedLead): [string, string][] {
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
 }
 
-const page = (language: string, content: string) =>
-  `<!doctype html><html lang="${language}"><body style="margin:0;padding:24px;background:#f6f2fb;color:#1e0640;font:16px/1.6 Arial,sans-serif"><div style="max-width:560px;margin:0 auto;padding:28px;background:#fff;border-radius:12px">${content}</div></body></html>`;
+/**
+ * Casca dos e-mails: faixa pintada com a marca e marca-d'água bem clara no corpo.
+ * As imagens são do site (`public/email/`). Sem elas, sobram o nome no topo e o texto.
+ */
+const page = (language: string, content: string) => {
+  const art = `${env.SITE_URL}/email`;
+  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0;background:#efe8f7"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efe8f7"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fffdf9;border-radius:16px;overflow:hidden"><tr><td bgcolor="#1a0838" style="background:#1a0838;color:#fbf3e8;font:700 28px/1.2 Georgia,serif;text-align:center"><a href="${env.SITE_URL}" style="color:#fbf3e8;text-decoration:none"><img src="${art}/cabecalho.jpg" width="600" alt="Wallace.Dev" style="display:block;width:100%;height:auto;border:0"></a></td></tr><tr><td background="${art}/marca-dagua.png" style="padding:32px 28px;background:#fffdf9 url('${art}/marca-dagua.png') no-repeat right bottom;background-size:300px auto;color:#1a0838;font:16px/1.6 Arial,sans-serif">${content}</td></tr></table></td></tr></table></body></html>`;
+};
 const paragraph = (text: string) =>
   `<p style="margin:0 0 16px">${escapeHtml(text)}</p>`;
-const link = (href: string, text: string) =>
-  `<a href="${escapeHtml(href)}" style="color:#8921a6">${escapeHtml(text)}</a>`;
+
+const button = (href: string, text: string, primary: boolean) =>
+  `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:11px 20px;border-radius:10px;border:1px solid ${primary ? '#ffb865' : '#cbb8e0'};${primary ? 'background:#ffb865;' : ''}color:#1a0838;font-weight:700;text-decoration:none">${escapeHtml(text)}</a>`;
 
 /** Aviso ao dono, com tudo o que a pessoa preencheu. Responder a ele responde à pessoa. */
 export function ownerEmail(
@@ -127,7 +134,7 @@ export function ownerEmail(
   const cells = rows
     .map(
       ([name, value]) =>
-        `<tr><td style="padding:6px 12px 6px 0;color:#6b5a80;vertical-align:top">${name}</td><td style="padding:6px 0;white-space:pre-wrap;word-break:break-word">${escapeHtml(value)}</td></tr>`
+        `<tr><td style="padding:6px 12px 6px 0;color:#5f4d75;vertical-align:top">${name}</td><td style="padding:6px 0;white-space:pre-wrap;word-break:break-word">${escapeHtml(value)}</td></tr>`
     )
     .join('');
   return {
@@ -138,7 +145,7 @@ export function ownerEmail(
     headers: { 'X-Priority': '1 (Highest)', Importance: 'high' },
     html: page(
       'pt-BR',
-      `<h1 style="margin:0 0 16px;font-size:20px">${title}</h1><table style="border-collapse:collapse;font-size:15px">${cells}</table><p style="margin:20px 0 0">${link(inbox, 'Abrir no painel')}</p>`
+      `<h1 style="margin:0 0 16px;font:700 24px/1.3 Georgia,serif">${title}</h1><table style="border-collapse:collapse;font-size:15px">${cells}</table><p style="margin:24px 0 0">${button(inbox, 'Abrir no painel', true)}</p>`
     ),
     text: `${title}\n\n${rows.map(([name, value]) => `${name}: ${value}`).join('\n')}\n\nPainel: ${inbox}`,
     tags: [{ name: 'category', value: extra ? 'lead_details' : 'lead_owner' }],
@@ -191,7 +198,7 @@ export function confirmationEmail(
     reply_to: replyTo,
     html: page(
       lead.language,
-      `${paragraphs.map(paragraph).join('')}<p style="margin:0 0 16px">${links.map(([href, text]) => link(href, text)).join(' &nbsp; ')}</p>${paragraph(owner.name)}<p style="margin:24px 0 0;font-size:13px;color:#6b5a80">${escapeHtml(notice)}</p>`
+      `${paragraphs.map(paragraph).join('')}<p style="margin:24px 0">${links.map(([href, text], index) => button(href, text, index === 0)).join(' ')}</p><p style="margin:0;font:700 20px/1.4 Georgia,serif">${escapeHtml(owner.name)}</p><p style="margin:24px 0 0;font-size:13px;color:#5f4d75">${escapeHtml(notice)}</p>`
     ),
     text: [
       ...paragraphs,

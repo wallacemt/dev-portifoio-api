@@ -219,7 +219,7 @@ describe('textos dos e-mails', () => {
       }),
       'dono@example.com'
     );
-    expect(html).not.toMatch(/<script|<img/);
+    expect(html).not.toMatch(/<script|<img src=x/);
     expect(html).toContain('&lt;img src=x&gt;');
     expect(subject).not.toMatch(/[\r\n]/);
   });
