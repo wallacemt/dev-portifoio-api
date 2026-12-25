@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { env } from "../env";
+import { isEmailConfigured } from "../notifications/resendClient";
+import { notifyLead, scheduleLeadNotification } from "../notifications/leadNotifier";
 import { prisma } from "../prisma/prismaClient";
 import { type DecryptedLead, LeadRepository } from "../repository/leadRepository";
 import { Exception } from "../utils/exception";
@@ -72,7 +74,7 @@ export class LeadService {
 
     const enrichToken = newToken();
     const now = Date.now();
-    await this.repository.create({
+    const id = await this.repository.create({
       kind: input.kind,
       name: input.name,
       email: input.email,
@@ -91,6 +93,7 @@ export class LeadService {
       purgeAfter: new Date(now + env.LEAD_RETENTION_DAYS * DAY_MS),
       ownerId: owner.id,
     });
+    scheduleLeadNotification(id);
     return { enrichToken };
   }
 
@@ -199,6 +202,16 @@ export class LeadService {
   async retain(id: string, ownerId: string) {
     const until = new Date(Date.now() + RETAIN_DAYS * DAY_MS);
     return await this.change(id, ownerId, { retainedUntil: until, purgeAfter: until });
+  }
+
+  /** Novo ciclo de tentativas, na hora. O que já saiu não sai de novo. */
+  async resendNotification(id: string, ownerId: string) {
+    if (!isEmailConfigured()) throw new Exception("Envio de e-mail não configurado", 503);
+    const lead = await this.findById(id, ownerId);
+    if (lead.notifyStatus === "sent") throw new Exception("O aviso deste contato já foi enviado", 409);
+    await this.repository.update(id, ownerId, { notifyStatus: "pending", notifyAttempts: 0, notifyNextAt: new Date() });
+    await notifyLead(id);
+    return await this.findById(id, ownerId);
   }
 
   private async change(id: string, ownerId: string, data: Prisma.leadUpdateManyMutationInput) {

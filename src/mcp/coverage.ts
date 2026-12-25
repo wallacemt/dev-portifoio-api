@@ -53,6 +53,7 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Lead GET /:id": tool("get_lead"),
   "Lead PUT /:id/status": tool("update_lead_status"),
   "Lead PUT /:id/retain": skip("Guardar dados pessoais por mais tempo é decisão do dono (ADR-09)"),
+  "Lead POST /:id/resend-notification": skip("Reenvio de e-mail só no painel admin"),
   "Lead DELETE /by-email": DELETION,
   "Lead DELETE /:id/delete": DELETION,
 

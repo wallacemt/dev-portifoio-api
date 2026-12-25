@@ -30,6 +30,7 @@ export class LeadController {
     this.routerPrivate.get("/:id", this.findById.bind(this));
     this.routerPrivate.put("/:id/status", this.updateStatus.bind(this));
     this.routerPrivate.put("/:id/retain", this.retain.bind(this));
+    this.routerPrivate.post("/:id/resend-notification", this.resendNotification.bind(this));
     this.routerPrivate.delete("/:id/delete", this.delete.bind(this));
   }
 
@@ -98,6 +99,15 @@ export class LeadController {
     try {
       const lead = await this.leadService.retain(req.params.id || "", req.userId);
       res.status(200).json({ message: "Lead retido por mais 12 meses", lead });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async resendNotification(req: Request, res: Response) {
+    try {
+      const lead = await this.leadService.resendNotification(req.params.id || "", req.userId);
+      res.status(200).json({ message: "Envio refeito", lead });
     } catch (error) {
       errorFilter(error, res);
     }
