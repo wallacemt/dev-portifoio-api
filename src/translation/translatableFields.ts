@@ -28,9 +28,26 @@ export const TRANSLATABLE = {
   experience: ["role", "description", "highlights"],
   // `byline` (autor, estúdio) is a proper noun — never translated.
   interest: ["title", "note"],
+  // Words of a visitor, sent only after the owner approves them. Name and link are personal data and never leave.
+  review: ["message", "role"],
 } as const;
 
 export type EntityName = keyof typeof TRANSLATABLE;
+
+/** Everything the owner registers is written in pt; a review is in the visitor's language. */
+export function sourceLanguageOf(entity: EntityName, source: Record<string, unknown>): string {
+  return entity === "review" && typeof source.language === "string" ? source.language : "pt";
+}
+
+/** `supported` lists the languages other than pt, which is only a target for records written in another one. */
+export function targetLanguages(supported: readonly string[], sourceLanguage: string): string[] {
+  return [...new Set(["pt", ...supported])].filter((language) => language !== sourceLanguage);
+}
+
+/** Reviews waiting for approval or rejected never go to the provider. */
+export function canTranslate(entity: EntityName, source: Record<string, unknown>): boolean {
+  return entity !== "review" || source.status === "approved";
+}
 
 export function isEntityName(value: string): value is EntityName {
   return value in TRANSLATABLE;

@@ -3,6 +3,11 @@ import type { review } from '@prisma/client';
 import { env } from '../env';
 import { getUiTexts } from '../i18n';
 import { prisma } from '../prisma/prismaClient';
+import { applyTranslations } from '../translation/applyTranslations';
+import {
+  enqueueTranslation,
+  removeTranslations,
+} from '../translation/enqueueTranslation';
 import { Exception } from '../utils/exception';
 import { assertLeadRateLimit } from '../utils/leadRateLimit';
 import {
@@ -81,9 +86,17 @@ export class ReviewService {
       }),
       prisma.review.count({ where }),
     ]);
-    // O recado fica no idioma em que foi escrito: são palavras de outra pessoa.
+    // São palavras de outra pessoa: quem lê a tradução recebe também o original.
+    const originals = rows.map(toPublic);
+    const shown = await applyTranslations('review', originals, language);
     return {
-      reviews: rows.map(toPublic),
+      reviews: shown.map((item, index) => {
+        const { message, role } = originals[index] ?? item;
+        return {
+          ...item,
+          original: item.message === message ? null : { message, role },
+        };
+      }),
       meta: { page, limit, total, hasNextPage: skip + rows.length < total },
       texts: getUiTexts('reviews', language),
     };
@@ -134,15 +147,21 @@ export class ReviewService {
     const parsed = reviewStatusSchema.safeParse(body);
     if (!parsed.success) throw new Exception('Situação inválida', 400);
     await this.findOwned(id, ownerId);
-    return prisma.review.update({
+    const updated = await prisma.review.update({
       where: { id },
       data: { status: parsed.data.status },
     });
+    // Só o que foi aprovado vai para a IA; o que sai do site perde as traduções.
+    if (updated.status === 'approved')
+      await enqueueTranslation('review', id, updated);
+    else await removeTranslations('review', id);
+    return updated;
   }
 
   async delete(id: string, ownerId: string): Promise<void> {
     await this.findOwned(id, ownerId);
     await prisma.review.delete({ where: { id } });
+    await removeTranslations('review', id);
   }
 
   private async findOwned(id: string, ownerId: string): Promise<void> {

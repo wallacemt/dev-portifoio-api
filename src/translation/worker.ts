@@ -3,7 +3,7 @@ import { prisma } from "../prisma/prismaClient";
 import { TranslationService } from "../services/aiService";
 import { devDebugger } from "../utils/devDebugger";
 import { QuotaManager } from "../utils/quotaManager";
-import { type EntityName, pickTranslatableFields } from "./translatableFields";
+import { canTranslate, type EntityName, pickTranslatableFields, sourceLanguageOf } from "./translatableFields";
 import { type TranslationRow, TranslationRepository } from "./translationRepository";
 
 const translationRepository = new TranslationRepository();
@@ -31,20 +31,24 @@ function delegateFor(entity: EntityName): FindUniqueDelegate {
  * `translation` row's own stale `fields` — so the worker always translates
  * today's content, not whatever it looked like when the job was enqueued.
  * Returns `null` when the source record itself is gone (deleted after being
- * enqueued but before `removeTranslations` cleaned it up).
+ * enqueued but before `removeTranslations` cleaned it up) or may no longer
+ * be sent to the provider (a review the owner took off the site).
  */
-async function findSourceFields(entity: EntityName, entityId: string): Promise<Record<string, unknown> | null> {
+async function findSource(
+  entity: EntityName,
+  entityId: string
+): Promise<{ fields: Record<string, unknown>; language: string } | null> {
   const record = await delegateFor(entity).findUnique({ where: { id: entityId } });
-  if (!record) return null;
-  return pickTranslatableFields(entity, record);
+  if (!(record && canTranslate(entity, record))) return null;
+  return { fields: pickTranslatableFields(entity, record), language: sourceLanguageOf(entity, record) };
 }
 
 async function processOne(row: TranslationRow): Promise<"done" | "failed"> {
   const entity = row.entity as EntityName;
 
   try {
-    const sourceFields = await findSourceFields(entity, row.entityId);
-    if (!sourceFields) {
+    const source = await findSource(entity, row.entityId);
+    if (!source) {
       // Source record no longer exists — there's nothing left to translate;
       // clear the orphaned row instead of retrying it forever.
       await translationRepository.deleteForEntity(entity, row.entityId);
@@ -58,7 +62,7 @@ async function processOne(row: TranslationRow): Promise<"done" | "failed"> {
     // content — checked directly rather than diffing the payload, since a
     // legitimately unchanged translation (e.g. `skill.title: "MySQL"`, a
     // proper noun) is a real success, not a no-op.
-    const { result, succeeded } = await translationService.translateObject(sourceFields, row.language, "pt");
+    const { result, succeeded } = await translationService.translateObject(source.fields, row.language, source.language);
     if (!succeeded) {
       throw new Error("Translation did not succeed (quota exhausted, unconfigured, or model failure)");
     }

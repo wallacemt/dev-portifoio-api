@@ -17,7 +17,8 @@ export async function applyTranslations<T extends { id: string }>(
   records: T[],
   lang: string | undefined,
 ): Promise<T[]> {
-  if (!lang || lang === "pt" || records.length === 0) return records;
+  // Only reviews can be written in a language other than pt.
+  if (!lang || (lang === "pt" && entity !== "review") || records.length === 0) return records;
 
   const ids = records.map((record) => record.id);
   const translations = await translationRepository.findDoneForEntities(entity, ids, lang);

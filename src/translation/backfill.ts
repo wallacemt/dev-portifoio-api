@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 import { env } from "../env";
 import { prisma } from "../prisma/prismaClient";
 import { devDebugger } from "../utils/devDebugger";
-import { type EntityName, pickTranslatableFields, TRANSLATABLE } from "./translatableFields";
+import {
+  type EntityName,
+  pickTranslatableFields,
+  sourceLanguageOf,
+  targetLanguages,
+  TRANSLATABLE,
+} from "./translatableFields";
 import { TranslationRepository } from "./translationRepository";
 
 const translationRepository = new TranslationRepository();
@@ -44,6 +50,8 @@ async function findAllRecords(entity: EntityName): Promise<Record<string, unknow
       return await prisma.experience.findMany();
     case "interest":
       return await prisma.interest.findMany();
+    case "review":
+      return await prisma.review.findMany({ where: { status: "approved" } });
     default:
       // Exhaustive over EntityName (keyof TRANSLATABLE) — unreachable, but
       // keeps the compiler honest if a new entity is ever added there.
@@ -74,7 +82,7 @@ export async function runBackfill(options: BackfillOptions = {}): Promise<Backfi
       const id = record.id as string;
       const sourceHash = hashTranslatableSubset(entity, record);
 
-      for (const language of env.SUPPORTED_LANGUAGES) {
+      for (const language of targetLanguages(env.SUPPORTED_LANGUAGES, sourceLanguageOf(entity, record))) {
         //biome-ignore lint/nursery/noAwaitInLoop: one-off sequential scan, not a hot path
         const existing = await translationRepository.findExisting(entity, id, language);
         const hashDiverged = !existing || existing.sourceHash !== sourceHash;
