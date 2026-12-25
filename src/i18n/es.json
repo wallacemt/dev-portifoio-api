@@ -139,7 +139,9 @@
     "description": "Sigue el desarrollo de mis proyectos directamente desde mi canal de YouTube.",
     "error": "No se pudieron cargar los vídeos.",
     "empty": "No se encontraron vídeos.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "shelf": "Elige una cinta",
+    "onAir": "En la tele"
   },
   "hero": {
     "availability": {
@@ -172,7 +174,11 @@
       "raining": "lloviendo ahora",
       "clock": "Hora y clima ahora en Salvador. Datos: Open-Meteo",
       "nextTrack": "Siguiente canción",
-      "closePlayer": "Ocultar el nombre de la canción",
+      "closePlayer": "Ocultar el reproductor",
+      "showPlayer": "Mostrar el reproductor",
+      "playerOptions": "Volumen y canciones",
+      "volume": "Volumen del sitio",
+      "movePlayer": "Arrastra para mover",
       "playMusic": "Reproducir",
       "pauseMusic": "Pausar",
       "playedTracks": "Ya sonaron",

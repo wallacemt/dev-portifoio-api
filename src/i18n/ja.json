@@ -139,7 +139,9 @@
     "description": "YouTubeチャンネルでプロジェクトの開発をご覧ください。",
     "error": "動画を読み込めませんでした。",
     "empty": "動画が見つかりません。",
-    "retry": "再試行"
+    "retry": "再試行",
+    "shelf": "テープを選ぶ",
+    "onAir": "放映中"
   },
   "hero": {
     "availability": {
@@ -172,7 +174,11 @@
       "raining": "雨が降っています",
       "clock": "サルヴァドールの現在時刻と天気。データ: Open-Meteo",
       "nextTrack": "次の曲",
-      "closePlayer": "曲名を隠す",
+      "closePlayer": "プレーヤーを隠す",
+      "showPlayer": "プレーヤーを表示",
+      "playerOptions": "音量と曲",
+      "volume": "サイトの音量",
+      "movePlayer": "ドラッグで移動",
       "playMusic": "再生",
       "pauseMusic": "一時停止",
       "playedTracks": "再生した曲",

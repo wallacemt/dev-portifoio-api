@@ -139,7 +139,9 @@
     "description": "Follow the development of my projects straight from my YouTube channel.",
     "error": "Could not load videos.",
     "empty": "No videos found.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "shelf": "Pick a tape",
+    "onAir": "On TV"
   },
   "hero": {
     "availability": {
@@ -172,7 +174,11 @@
       "raining": "raining now",
       "clock": "Time and weather in Salvador right now. Data: Open-Meteo",
       "nextTrack": "Next track",
-      "closePlayer": "Hide the track name",
+      "closePlayer": "Hide the player",
+      "showPlayer": "Show the player",
+      "playerOptions": "Volume and tracks",
+      "volume": "Site volume",
+      "movePlayer": "Drag to move",
       "playMusic": "Play",
       "pauseMusic": "Pause",
       "playedTracks": "Already played",

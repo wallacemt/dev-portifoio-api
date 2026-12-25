@@ -139,7 +139,9 @@
     "description": "在我的 YouTube 频道上关注项目开发过程。",
     "error": "无法加载视频。",
     "empty": "未找到视频。",
-    "retry": "重试"
+    "retry": "重试",
+    "shelf": "挑一盘录像带",
+    "onAir": "正在播放"
   },
   "hero": {
     "availability": {
@@ -172,7 +174,11 @@
       "raining": "正在下雨",
       "clock": "萨尔瓦多当前时间与天气。数据：Open-Meteo",
       "nextTrack": "下一首",
-      "closePlayer": "隐藏曲名",
+      "closePlayer": "隐藏播放器",
+      "showPlayer": "显示播放器",
+      "playerOptions": "音量与曲目",
+      "volume": "网站音量",
+      "movePlayer": "拖动可移动",
       "playMusic": "播放",
       "pauseMusic": "暂停",
       "playedTracks": "播放过的",

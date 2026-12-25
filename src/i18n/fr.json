@@ -139,7 +139,9 @@
     "description": "Suivez le développement de mes projets directement sur ma chaîne YouTube.",
     "error": "Impossible de charger les vidéos.",
     "empty": "Aucune vidéo trouvée.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "shelf": "Choisissez une cassette",
+    "onAir": "À la télé"
   },
   "hero": {
     "availability": {
@@ -172,7 +174,11 @@
       "raining": "il pleut en ce moment",
       "clock": "Heure et météo à Salvador en ce moment. Données : Open-Meteo",
       "nextTrack": "Morceau suivant",
-      "closePlayer": "Masquer le nom du morceau",
+      "closePlayer": "Masquer le lecteur",
+      "showPlayer": "Afficher le lecteur",
+      "playerOptions": "Volume et morceaux",
+      "volume": "Volume du site",
+      "movePlayer": "Glissez pour déplacer",
       "playMusic": "Lire",
       "pauseMusic": "Pause",
       "playedTracks": "Déjà passées",

@@ -139,7 +139,9 @@
     "description": "YouTube 채널에서 프로젝트 개발 과정을 확인하세요.",
     "error": "동영상을 불러오지 못했습니다.",
     "empty": "동영상이 없습니다.",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "shelf": "테이프를 골라 보세요",
+    "onAir": "방영 중"
   },
   "hero": {
     "availability": {
@@ -172,7 +174,11 @@
       "raining": "지금 비가 내려요",
       "clock": "지금 사우바도르의 시간과 날씨. 데이터: Open-Meteo",
       "nextTrack": "다음 곡",
-      "closePlayer": "곡 이름 숨기기",
+      "closePlayer": "플레이어 숨기기",
+      "showPlayer": "플레이어 보기",
+      "playerOptions": "볼륨과 곡",
+      "volume": "사이트 볼륨",
+      "movePlayer": "드래그해서 옮기기",
       "playMusic": "재생",
       "pauseMusic": "일시정지",
       "playedTracks": "지나간 곡",
