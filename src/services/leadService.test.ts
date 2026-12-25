@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { env } from "../env";
 import { prisma } from "../prisma/prismaClient";
 import { LeadRepository } from "../repository/leadRepository";
 import { pricingSchema } from "../validations/pricingValidation";
@@ -70,6 +71,26 @@ describe("LeadService.create (ADR-04)", () => {
     const { create } = setup(siteverify(result));
     await expect(send()).rejects.toMatchObject({ status: 403, details: { code: "invalid" } });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("does not spend the sender's daily allowance on refused checks", async () => {
+    const email = "tentativas@example.com";
+    setup(siteverify({ success: false }));
+    for (let attempt = 0; attempt < 12; attempt++) await expect(send({ email })).rejects.toMatchObject({ status: 403 });
+    setup(siteverify(passing));
+    for (let accepted = 0; accepted < 10; accepted++) await send({ email });
+    await expect(send({ email })).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("only promises the confirmation e-mail when it will be sent", async () => {
+    stub(env, "RESEND_API_KEY", "re_test");
+    setup(siteverify(passing));
+    expect((await send()).confirmation).toBe(true);
+    expect((await send({ website: "x" })).confirmation).toBe(true);
+    setup(async () => {
+      throw new Error("timeout");
+    });
+    expect((await send()).confirmation).toBe(false);
   });
 
   it("keeps the lead as unverified when siteverify is down (AC-T1)", async () => {

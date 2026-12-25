@@ -56,18 +56,19 @@ export class LeadService {
   private pricing = new PricingService();
 
   /** A ordem das camadas é a da ADR-04: o bot recebe um 201 idêntico ao real e não aprende nada. */
-  async create(body: unknown, ip: string): Promise<{ enrichToken: string }> {
+  async create(body: unknown, ip: string): Promise<{ enrichToken: string; confirmation: boolean }> {
     const crypto = leadCrypto();
-    if (isBot(body)) return { enrichToken: newToken() };
+    if (isBot(body)) return { enrichToken: newToken(), confirmation: isEmailConfigured() };
     await assertLeadRateLimit("ip", crypto.hmac(ip));
 
     const parsed = leadCreateSchema.safeParse(body);
     if (!parsed.success) throw leadValidationError(parsed.error);
     const input = parsed.data;
 
-    await assertLeadRateLimit("email", crypto.hmac(input.email));
     const captcha = await verifyTurnstile(input.turnstileToken, ip);
     if (captcha === "invalid") throw new Exception("captcha", 403, { code: "invalid" });
+    // Depois da verificação: uma recusa não gasta os envios de quem escreveu.
+    await assertLeadRateLimit("email", crypto.hmac(input.email));
 
     const owner = await prisma.owner.findFirst({ select: { id: true } });
     if (!owner) throw new Exception("unavailable", 503);
@@ -94,7 +95,8 @@ export class LeadService {
       ownerId: owner.id,
     });
     scheduleLeadNotification(id);
-    return { enrichToken };
+    // O agradecimento só sai para quem passou na verificação; o site não promete o que não vai chegar.
+    return { enrichToken, confirmation: captcha === "ok" && isEmailConfigured() };
   }
 
   private async kindFields(input: LeadCreateInput) {

@@ -4,8 +4,8 @@ paths:
       tags: [Leads]
       summary: Envia um lead (público)
       description: |
-        Camadas, nesta ordem: 32 KB, honeypot (`website`), tempo mínimo (`elapsedMs`), rate limit por IP,
-        validação, rate limit por e-mail e Turnstile. Honeypot e tempo mínimo respondem 201 sem gravar.
+        Camadas, nesta ordem: 32 KB, honeypot (`website`), tempo mínimo (`elapsedMs`), rate limit por IP
+        (30 por hora, 100 por dia), validação, Turnstile (ação `lead`) e rate limit por e-mail (10 por dia). Honeypot e tempo mínimo respondem 201 sem gravar.
         Dados pessoais são cifrados antes de ir para o banco.
       security: []
       requestBody:
@@ -35,7 +35,7 @@ paths:
                 turnstileToken: { type: string }
                 website: { type: string, description: Honeypot; sempre vazio }
       responses:
-        '201': { description: "`{ ok, enrichToken }`" }
+        '201': { description: "`{ ok, enrichToken, confirmation }`; `confirmation` diz se o e-mail de agradecimento vai sair" }
         '400': { description: "`{ error: validation_failed, fields: [{ field, code }] }`" }
         '403': { description: "`{ error: captcha, code: invalid }`" }
         '413': { description: Corpo acima de 32 KB }
