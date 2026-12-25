@@ -1,0 +1,57 @@
+import { S3Client } from "bun";
+import { env } from "../env";
+import { Exception } from "../utils/exception";
+
+export interface RadioTrack {
+  id: string;
+  title: string;
+  artist: string;
+  /** Tamanho do trecho em bytes. */
+  bytes: number;
+  /** Segundo da música original em que o trecho começa. */
+  start: number;
+  addedAt: string;
+}
+
+export interface RadioCatalog {
+  onAir: boolean;
+  tracks: RadioTrack[];
+}
+
+const CATALOG = "catalog.json";
+const audioKey = (id: string) => `tracks/${id}.mp3`;
+
+export const isRadioConfigured = () => Boolean(env.RADIO_S3_ENDPOINT && env.RADIO_S3_ACCESS_KEY && env.RADIO_S3_SECRET_KEY);
+
+let client: S3Client | undefined;
+function store(): S3Client {
+  if (!isRadioConfigured()) throw new Exception("unavailable", 503);
+  client ??= new S3Client({
+    endpoint: env.RADIO_S3_ENDPOINT,
+    accessKeyId: env.RADIO_S3_ACCESS_KEY,
+    secretAccessKey: env.RADIO_S3_SECRET_KEY,
+    bucket: env.RADIO_S3_BUCKET,
+    region: "garage",
+  });
+  return client;
+}
+
+/** Músicas da rádio: os trechos e a lista moram juntos no armazém de objetos, sem coleção no banco. */
+export const radioStore = {
+  async readCatalog(): Promise<RadioCatalog> {
+    const file = store().file(CATALOG);
+    return (await file.exists()) ? ((await file.json()) as RadioCatalog) : { onAir: false, tracks: [] };
+  },
+  async writeCatalog(catalog: RadioCatalog): Promise<void> {
+    await store().write(CATALOG, JSON.stringify(catalog), { type: "application/json" });
+  },
+  async readAudio(id: string): Promise<Buffer> {
+    return Buffer.from(await store().file(audioKey(id)).arrayBuffer());
+  },
+  async writeAudio(id: string, audio: Buffer): Promise<void> {
+    await store().write(audioKey(id), audio, { type: "audio/mpeg" });
+  },
+  async deleteAudio(id: string): Promise<void> {
+    await store().delete(audioKey(id));
+  },
+};

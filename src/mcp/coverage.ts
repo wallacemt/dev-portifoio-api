@@ -86,6 +86,13 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Project GET /:id/metrics": tool("get_project_metrics"),
   "Project POST /:id/capture": tool("capture_project_screens"),
 
+  "Radio GET /": tool("list_radio_tracks"),
+  "Radio PUT /on-air": skip("Pôr a rádio no ar é decisão do dono"),
+  "Radio POST /tracks/create": skip("Envio de arquivo de áudio só no painel admin"),
+  "Radio GET /tracks/:id/audio": skip("Prévia de áudio só no painel admin"),
+  "Radio PUT /tracks/:id/update": tool("update_radio_track"),
+  "Radio DELETE /tracks/:id/delete": DELETION,
+
   "Review GET /": skip("Avaliações trazem dados de outras pessoas; ficam no painel admin"),
   "Review PUT /:id/status": skip("Publicar o recado de alguém é decisão do dono"),
   "Review DELETE /:id/delete": DELETION,

@@ -1,0 +1,82 @@
+paths:
+  /radio/now:
+    get:
+      tags: [Radio]
+      summary: O que o ouvinte está escutando agora
+      description: Desconta os segundos de folga da transmissão, então a troca de nome acompanha o som.
+      security: []
+      responses:
+        '200': { description: "`{ onAir: false }` ou `{ onAir, track: { id, title, artist }, elapsed, endsIn, played }`" }
+  /radio/stream:
+    get:
+      tags: [Radio]
+      summary: Transmissão ao vivo (MP3 sem fim, 128 kbps)
+      security: []
+      responses:
+        '200': { description: Áudio contínuo, content: { audio/mpeg: { schema: { type: string, format: binary } } } }
+        '503': { description: "`off_air`, `too_many_listeners` ou armazém não configurado" }
+  /radio/private:
+    get:
+      tags: [Radio]
+      summary: Músicas, ouvintes e o que está no ar
+      responses:
+        '200': { description: "`{ onAir, listeners, now, tracks }`" }
+        '503': { description: Armazém não configurado }
+  /radio/private/on-air:
+    put:
+      tags: [Radio]
+      summary: Liga ou desliga a transmissão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [onAir], properties: { onAir: { type: boolean } } }
+      responses:
+        '200': { description: Atualizada }
+  /radio/private/tracks/create:
+    post:
+      tags: [Radio]
+      summary: Envia uma música; a API corta 2 minutos, nivela o volume e guarda
+      parameters:
+        - { in: query, name: title, required: true, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: artist, required: true, schema: { type: string, maxLength: 160 } }
+        - { in: query, name: start, description: Segundo em que o trecho começa; sem ele, a API escolhe, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          audio/mpeg: { schema: { type: string, format: binary } }
+      responses:
+        '201': { description: Adicionada }
+        '400': { description: Arquivo ou dados inválidos }
+        '409': { description: Música repetida }
+        '413': { description: Mais de 40 MB }
+  /radio/private/tracks/{id}/audio:
+    get:
+      tags: [Radio]
+      summary: Trecho guardado, para conferir no admin
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: MP3 }
+        '404': { description: Música não encontrada }
+  /radio/private/tracks/{id}/update:
+    put:
+      tags: [Radio]
+      summary: Corrige título e artista
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [title, artist], properties: { title: { type: string }, artist: { type: string } } }
+      responses:
+        '200': { description: Atualizada }
+  /radio/private/tracks/{id}/delete:
+    delete:
+      tags: [Radio]
+      summary: Remove a música da lista e do armazém
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Removida }

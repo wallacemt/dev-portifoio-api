@@ -14,6 +14,7 @@
     "db:migrate-videos": "bun run ./src/prisma/migrateVideos.ts",
     "build": "bunx prisma generate && bun run tsc",
     "start": "bun run ./dist/app.js",
+    "radio:import": "bun run src/services/importRadio.ts",
     "worker": "bun run src/worker-entry.ts",
     "worker:backfill": "bun run src/worker-entry.ts --backfill",
     "start:worker": "bun dist/src/worker-entry.js",

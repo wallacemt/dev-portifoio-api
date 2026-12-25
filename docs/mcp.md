@@ -106,6 +106,7 @@ Pedidos livres também funcionam:
 | `list_badges`, `create_badge`, `update_badge` | Badges |
 | `list_experiences`, `create_experience`, `update_experience` | Linha do tempo |
 | `list_interests`, `create_interest`, `update_interest`, `reorder_interests` | Além do código |
+| `list_radio_tracks`, `update_radio_track` | Músicas da rádio: ver a lista e corrigir título e artista |
 | `get_pricing`, `update_pricing`, `confirm_pricing` | Faixas de orçamento do formulário |
 
 ### Contatos (permissão própria)
@@ -122,6 +123,7 @@ Pedidos livres também funcionam:
 - **Exclusões**, inclusive de contatos: um erro do modelo não teria volta.
 - **E-mail, senha, palavra secreta e tokens**: o modelo não pode ampliar o
   próprio acesso.
+- **Pôr a rádio no ar, enviar e remover músicas**: só no painel admin.
 - **Prazo de guarda dos contatos**: decisão do dono, registrada no admin.
 - **Modelo de IA das traduções**: configuração do sistema.
 - **Arquivos do seu computador**: o MCP recebe imagens por URL pública. Para um

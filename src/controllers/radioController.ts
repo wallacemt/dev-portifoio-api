@@ -1,0 +1,115 @@
+import express, { type Request, type Response, Router } from "express";
+import AuthPolice from "../middleware/authPolice";
+import { radioService } from "../services/radioService";
+import { clientIp } from "../utils/clientIp";
+import errorFilter from "../utils/isCustomError";
+
+const AUDIO_BODY = express.raw({ type: ["audio/*", "video/mp4", "application/octet-stream"], limit: "40mb" });
+
+export class RadioController {
+  routerPublic = Router();
+  routerPrivate = Router();
+
+  constructor() {
+    this.routerPublic.get("/now", this.now.bind(this));
+    this.routerPublic.get("/stream", this.stream.bind(this));
+
+    this.routerPrivate.use(AuthPolice);
+    this.routerPrivate.get("/", this.findAll.bind(this));
+    this.routerPrivate.put("/on-air", this.setOnAir.bind(this));
+    this.routerPrivate.post("/tracks/create", AUDIO_BODY, this.create.bind(this));
+    this.routerPrivate.get("/tracks/:id/audio", this.audio.bind(this));
+    this.routerPrivate.put("/tracks/:id/update", this.update.bind(this));
+    this.routerPrivate.delete("/tracks/:id/delete", this.delete.bind(this));
+  }
+
+  async now(_req: Request, res: Response) {
+    try {
+      res.set("Cache-Control", "no-store").status(200).json(await radioService.now());
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  /** Resposta sem fim: o mesmo áudio, no mesmo instante, para todos os ouvintes. */
+  async stream(req: Request, res: Response) {
+    try {
+      const open = () => {
+        if (res.headersSent) return;
+        // X-Accel-Buffering: o nginx da frente não pode juntar a transmissão antes de entregar.
+        res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+      };
+      const leave = await radioService.tuneIn(
+        {
+          write: (chunk) => {
+            open();
+            res.write(chunk);
+          },
+          end: () => {
+            if (!res.headersSent) res.status(503);
+            res.end();
+          },
+          pending: () => res.writableLength,
+        },
+        clientIp(req),
+      );
+      res.on("close", leave);
+      if (res.destroyed) leave();
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async findAll(_req: Request, res: Response) {
+    try {
+      res.status(200).json(await radioService.list());
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async setOnAir(req: Request, res: Response) {
+    try {
+      await radioService.setOnAir(req.body);
+      res.status(200).json({ message: "Rádio atualizada" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async create(req: Request, res: Response) {
+    try {
+      const track = await radioService.add(req.query, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+      res.status(201).json({ message: "Música adicionada", track });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async audio(req: Request, res: Response) {
+    try {
+      const audio = await radioService.audio(req.params.id || "");
+      res.status(200).type("audio/mpeg").end(audio);
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async update(req: Request, res: Response) {
+    try {
+      await radioService.update(req.params.id || "", req.body);
+      res.status(200).json({ message: "Música atualizada" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async delete(req: Request, res: Response) {
+    try {
+      await radioService.remove(req.params.id || "");
+      res.status(200).json({ message: "Música removida" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+}
