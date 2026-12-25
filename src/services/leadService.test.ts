@@ -87,6 +87,9 @@ describe("LeadService.create (ADR-04)", () => {
     setup(siteverify(passing));
     expect((await send()).confirmation).toBe(true);
     expect((await send({ website: "x" })).confirmation).toBe(true);
+    stub(env, "LEAD_CONFIRMATION_ENABLED", false);
+    expect((await send()).confirmation).toBe(false);
+    stub(env, "LEAD_CONFIRMATION_ENABLED", true);
     setup(async () => {
       throw new Error("timeout");
     });
