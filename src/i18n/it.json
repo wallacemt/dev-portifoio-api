@@ -470,5 +470,24 @@
     "errorLink": "Usa un indirizzo che inizi con https://.",
     "errorLimit": "Hai già inviato alcune richieste. Riprova più tardi.",
     "errorSend": "Invio non riuscito. Il tuo testo è ancora qui; riprova."
+  },
+  "email": {
+    "confirmation": {
+      "greeting": "Ciao, {name}!",
+      "greetingPlain": "Ciao!",
+      "reply": "Leggo tutto personalmente e rispondo entro {hours} ore.",
+      "more": "Se ti viene in mente un altro dettaglio, basta rispondere a questa e-mail.",
+      "projects": "Guarda i miei progetti",
+      "cv": "Apri il mio CV",
+      "notice": "Hai ricevuto questa e-mail perché hai compilato il modulo di contatto su wallacedev.com.br. Se non sei stato tu, puoi ignorarla.",
+      "project": {
+        "subject": "Ho ricevuto la tua idea",
+        "thanks": "Grazie per avermi raccontato cosa vuoi realizzare. La tua richiesta è arrivata ed è già nelle mie mani."
+      },
+      "recruiter": {
+        "subject": "Ho ricevuto il tuo messaggio",
+        "thanks": "Grazie per aver pensato a me per questa opportunità. Il tuo messaggio è arrivato ed è già nelle mie mani."
+      }
+    }
   }
 }

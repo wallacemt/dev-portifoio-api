@@ -105,6 +105,16 @@ paths:
         - { in: path, name: id, required: true, schema: { type: string } }
       responses:
         '200': { description: Atualizado }
+  /leads/private/{id}/resend-notification:
+    post:
+      tags: [Leads]
+      summary: Tenta de novo o aviso ao dono e o agradecimento que ainda não saíram
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "`{ message, lead }`; veja `notifyStatus` e `notifyLastError`" }
+        '409': { description: O aviso já foi enviado }
+        '503': { description: Envio de e-mail não configurado }
   /leads/private/{id}/delete:
     delete:
       tags: [Leads]

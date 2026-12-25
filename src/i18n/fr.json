@@ -470,5 +470,24 @@
     "errorLink": "Utilisez une adresse commençant par https://.",
     "errorLimit": "Vous avez déjà envoyé plusieurs demandes. Réessayez plus tard.",
     "errorSend": "L'envoi a échoué. Votre texte est toujours là ; réessayez."
+  },
+  "email": {
+    "confirmation": {
+      "greeting": "Bonjour {name} !",
+      "greetingPlain": "Bonjour !",
+      "reply": "Je lis tout personnellement et je réponds sous {hours} heures.",
+      "more": "Si un autre détail vous revient, il suffit de répondre à cet e-mail.",
+      "projects": "Voir mes projets",
+      "cv": "Ouvrir mon CV",
+      "notice": "Vous recevez cet e-mail parce que vous avez rempli le formulaire de contact sur wallacedev.com.br. Si ce n'était pas vous, vous pouvez l'ignorer.",
+      "project": {
+        "subject": "J'ai bien reçu votre idée",
+        "thanks": "Merci de m'avoir parlé de ce que vous voulez créer. Votre demande est bien arrivée et elle est entre mes mains."
+      },
+      "recruiter": {
+        "subject": "J'ai bien reçu votre message",
+        "thanks": "Merci d'avoir pensé à moi pour cette opportunité. Votre message est bien arrivé et il est entre mes mains."
+      }
+    }
   }
 }

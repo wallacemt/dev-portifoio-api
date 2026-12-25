@@ -85,6 +85,12 @@ export class LeadRepository {
     return row ? decryptLead(row) : null;
   }
 
+  /** Sem dono na busca: só para o envio de avisos, que não responde a ninguém. */
+  async findForNotification(id: string): Promise<DecryptedLead | null> {
+    const row = await prisma.lead.findUnique({ where: { id } });
+    return row ? decryptLead(row) : null;
+  }
+
   async update(id: string, ownerId: string, data: Prisma.leadUpdateManyMutationInput): Promise<boolean> {
     return (await prisma.lead.updateMany({ where: { id, ownerId }, data })).count === 1;
   }

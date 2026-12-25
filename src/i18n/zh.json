@@ -470,5 +470,24 @@
     "errorLink": "请使用以 https:// 开头的地址。",
     "errorLimit": "你已发送了几条请求，请稍后再试。",
     "errorSend": "发送失败。你的内容还在，请重试。"
+  },
+  "email": {
+    "confirmation": {
+      "greeting": "{name}，你好！",
+      "greetingPlain": "你好！",
+      "reply": "每一条留言我都会亲自阅读，并在 {hours} 小时内回复。",
+      "more": "如果又想到了其他细节，直接回复这封邮件就好。",
+      "projects": "查看我的项目",
+      "cv": "打开我的简历",
+      "notice": "你收到这封邮件，是因为在 wallacedev.com.br 填写了联系表单。如果不是你本人，忽略即可。",
+      "project": {
+        "subject": "我收到你的想法了",
+        "thanks": "谢谢你告诉我你想做什么。你的需求已经顺利送达。"
+      },
+      "recruiter": {
+        "subject": "我收到你的留言了",
+        "thanks": "谢谢你在这个机会中想到我。你的留言已经顺利送达。"
+      }
+    }
   }
 }

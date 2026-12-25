@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+// O Portainer entrega variável sem valor como texto vazio.
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.string().min(1),
@@ -59,6 +66,16 @@ const envSchema = z.object({
   LEAD_ENCRYPTION_KEY_ID: z.string().default("k1"),
   LEAD_HMAC_KEY: z.string().optional(),
   LEAD_RETENTION_DAYS: z.coerce.number().int().positive().default(365),
+  // E-mails de contato (Resend). Sem a chave, os contatos ficam só no painel.
+  RESEND_API_KEY: optionalText,
+  MAIL_FROM_LEADS: optionalText.transform((value) => value ?? "Portfólio Wallace <leads@mail.wallacedev.com.br>"),
+  MAIL_FROM_NOREPLY: optionalText.transform((value) => value ?? "Wallace Santana <no-reply@mail.wallacedev.com.br>"),
+  /** Destino dos avisos e das respostas; sem elas, o e-mail da conta do dono. */
+  LEAD_NOTIFY_TO: optionalText,
+  LEAD_REPLY_TO: optionalText,
+  /** Freio de emergência da resposta automática. */
+  LEAD_CONFIRMATION_ENABLED: optionalText.transform((value) => value !== "false"),
+  SITE_URL: optionalText.transform((value) => value ?? "https://wallacedev.com.br"),
   // OpenRouter's free-tier daily cap is per-account (depends on account credit —
   // ~50/day under $10, ~1000/day above it), so it must be changeable without a
   // redeploy (ADR-07).

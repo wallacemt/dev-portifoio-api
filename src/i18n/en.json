@@ -470,5 +470,24 @@
     "errorLink": "Use an address that starts with https://.",
     "errorLimit": "You have already sent a few requests. Try again later.",
     "errorSend": "It could not be sent. Your text is still here; try again."
+  },
+  "email": {
+    "confirmation": {
+      "greeting": "Hi, {name}!",
+      "greetingPlain": "Hi!",
+      "reply": "I read everything myself and reply within {hours} hours.",
+      "more": "If another detail comes to mind, just reply to this email.",
+      "projects": "See my projects",
+      "cv": "Open my résumé",
+      "notice": "You received this email because you filled in the contact form at wallacedev.com.br. If it wasn't you, feel free to ignore it.",
+      "project": {
+        "subject": "I got your idea",
+        "thanks": "Thank you for telling me what you want to build. Your request arrived safely and is already with me."
+      },
+      "recruiter": {
+        "subject": "I got your message",
+        "thanks": "Thank you for thinking of me for this opportunity. Your message arrived safely and is already with me."
+      }
+    }
   }
 }

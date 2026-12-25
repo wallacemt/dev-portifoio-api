@@ -20,6 +20,7 @@ import { ReviewController } from "./controllers/reviewController";
 import { ServicesOwnerController } from "./controllers/servicesController";
 import { SkillController } from "./controllers/skillController";
 import { StatusController } from "./controllers/statusController";
+import { startLeadNotifier } from "./notifications/leadNotifier";
 import { TimelineController } from "./controllers/timelineController";
 import { UploadController } from "./controllers/uploadController";
 import { UtilisController } from "./controllers/utilisController";
@@ -114,6 +115,7 @@ class App {
     this.app.use(express.json({ limit: "15mb" }));
   }
   listen(port: number | string) {
+    startLeadNotifier();
     this.app.listen(port, () => {
      
       devDebugger(`Servidor rodando na porta ${port}`);
