@@ -40,7 +40,7 @@ describe("título do desenho", () => {
 });
 
 describe("lista de desenhos", () => {
-  it("traz os 5 mais recentes, com capa de vídeo e de álbum", () => {
+  it("ordena das mais recentes, com capa de vídeo e de álbum", () => {
     const posts = [
       post("a", 1), post("b", 9), post("c", 3), post("d", 4), post("e", 5),
       post("video", 8, { media_type: "VIDEO", media_url: undefined, thumbnail_url: "capa" }),
@@ -48,7 +48,7 @@ describe("lista de desenhos", () => {
       post("vazio", 10, { media_url: undefined }),
     ];
     const drawings = toDrawings(posts);
-    expect(drawings.map(({ id }) => id)).toEqual(["b", "video", "album", "e", "d"]);
+    expect(drawings.map(({ id }) => id)).toEqual(["b", "video", "album", "e", "d", "c", "a"]);
     expect(drawings[1]?.source).toBe("capa");
     expect(drawings[2]?.source).toBe("primeira");
   });
@@ -93,6 +93,14 @@ describe("imagem do desenho", () => {
     const service = new InstagramService();
     expect((await service.image("a")).type).toBe("image/jpeg");
     await expect(service.image("b")).rejects.toThrow("Desenho não encontrado");
+  });
+  it("mostra 5, mas ainda entrega a imagem de um desenho que saiu da lista", async () => {
+    env.INSTAGRAM_ACCESS_TOKEN = "segredo";
+    const posts = [1, 2, 3, 4, 5, 6].map((day) => post(`p${day}`, day));
+    answer((url) => (url === cdn ? new Response("img", { headers: { "content-type": "image/jpeg" } }) : Response.json({ data: posts })));
+    const service = new InstagramService();
+    expect((await service.list()).map(({ id }) => id)).toEqual(["p6", "p5", "p4", "p3", "p2"]);
+    expect((await service.image("p1")).type).toBe("image/jpeg");
   });
   it("responde 502 se a conexão cair no meio da imagem", async () => {
     env.INSTAGRAM_ACCESS_TOKEN = "segredo";
