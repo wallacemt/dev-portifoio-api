@@ -11,14 +11,31 @@ export interface RadioTrack {
   /** Segundo da música original em que o trecho começa. */
   start: number;
   addedAt: string;
+  /** Quem enviou; ausente é o painel. */
+  source?: "agent";
+  /** Hash do arquivo de origem, para o agente não enviar de novo. */
+  file?: string;
 }
 
 export interface RadioCatalog {
   onAir: boolean;
   tracks: RadioTrack[];
+  /** Escolhas do dono sobre o que o agente pode enviar. */
+  rules?: { artists: Record<string, { name: string; allowed: boolean }> };
+  /** Token do agente: só o hash fica guardado. */
+  agent?: { hash: string; createdAt: string; usedAt?: string };
+}
+
+/** O que o agente viu na pasta da última vez. */
+export interface RadioLibrary {
+  scannedAt: string;
+  artists: Record<string, { name: string; songs: number }>;
 }
 
 const CATALOG = "catalog.json";
+/** O que já tocou, fora da lista: é gravado a cada música. */
+const HISTORY = "history.json";
+const LIBRARY = "library.json";
 const audioKey = (id: string) => `tracks/${id}.mp3`;
 
 export const isRadioConfigured = () => Boolean(env.RADIO_S3_ENDPOINT && env.RADIO_S3_ACCESS_KEY && env.RADIO_S3_SECRET_KEY);
@@ -44,6 +61,20 @@ export const radioStore = {
   },
   async writeCatalog(catalog: RadioCatalog): Promise<void> {
     await store().write(CATALOG, JSON.stringify(catalog), { type: "application/json" });
+  },
+  async readHistory(): Promise<string[]> {
+    const file = store().file(HISTORY);
+    return (await file.exists()) ? ((await file.json()) as string[]) : [];
+  },
+  async writeHistory(recent: string[]): Promise<void> {
+    await store().write(HISTORY, JSON.stringify(recent), { type: "application/json" });
+  },
+  async readLibrary(): Promise<RadioLibrary | null> {
+    const file = store().file(LIBRARY);
+    return (await file.exists()) ? ((await file.json()) as RadioLibrary) : null;
+  },
+  async writeLibrary(library: RadioLibrary): Promise<void> {
+    await store().write(LIBRARY, JSON.stringify(library), { type: "application/json" });
   },
   async readAudio(id: string): Promise<Buffer> {
     return Buffer.from(await store().file(audioKey(id)).arrayBuffer());

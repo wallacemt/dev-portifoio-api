@@ -1,11 +1,15 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { z } from "zod";
+import { devDebugger } from "../utils/devDebugger";
 import { Exception } from "../utils/exception";
-import { radioOnAirSchema, radioTrackSchema, radioUploadSchema } from "../validations/radioValidation";
+import { isBroadcastMp3 } from "../utils/broadcastMp3";
+import { artistKey, songKey } from "../utils/songKey";
+import { radioAgentTrackSchema, radioOnAirSchema, radioPlanSchema, radioRulesSchema, radioTrackSchema, radioUploadSchema } from "../validations/radioValidation";
 import { Announcer } from "./announcer";
+import { artistsIn, planSongs, statusOf } from "./radioRules";
 import { type Listener, RadioStation } from "./radioStation";
 import { isRadioConfigured, type RadioCatalog, radioStore } from "./radioStore";
 import { BYTES_PER_SECOND, cutTrack } from "./trackCutter";
@@ -14,8 +18,7 @@ import { BYTES_PER_SECOND, cutTrack } from "./trackCutter";
 const MAX_LISTENERS = 500;
 const MAX_PER_ADDRESS = 5;
 
-const same = (a: { title: string; artist: string }, b: { title: string; artist: string }) =>
-  `${a.title}|${a.artist}`.toLowerCase() === `${b.title}|${b.artist}`.toLowerCase();
+const hashOf = (token: string) => createHash("sha256").update(token).digest();
 
 function parse<T extends z.ZodTypeAny>(schema: T, data: unknown): z.output<T> {
   const result = schema.safeParse(data);
@@ -86,7 +89,7 @@ export class RadioService {
     const { start, ...credit } = parse(radioUploadSchema, data);
     if (!file.length) throw new Exception("Envie o arquivo da música", 400);
     const repeated = (catalog: RadioCatalog) => {
-      if (catalog.tracks.some((track) => same(track, credit))) throw new Exception("Essa música já está na rádio", 409);
+      if (catalog.tracks.some((track) => songKey(track) === songKey(credit))) throw new Exception("Essa música já está na rádio", 409);
     };
     repeated(await this.current());
     const id = randomUUID();
@@ -128,9 +131,102 @@ export class RadioService {
     await this.store.deleteAudio(id);
   }
 
+  /** O que o admin precisa para decidir: artistas da pasta e do ar, limite e token. */
+  async sync() {
+    await this.writing;
+    const catalog = await this.current();
+    const library = await this.store.readLibrary();
+    const onRadio = artistsIn(catalog.tracks.map((track) => ({ ...track, file: "" })));
+    const decided = Object.entries(catalog.rules?.artists ?? {});
+    const keys = new Set([...Object.keys(library?.artists ?? {}), ...Object.keys(onRadio), ...decided.map(([key]) => key)]);
+    return {
+      scannedAt: library?.scannedAt ?? null,
+      token: catalog.agent ? { createdAt: catalog.agent.createdAt, usedAt: catalog.agent.usedAt ?? null } : null,
+      artists: [...keys]
+        .map((key) => ({
+          name: library?.artists[key]?.name ?? onRadio[key]?.name ?? catalog.rules?.artists[key]?.name ?? key,
+          inFolder: library?.artists[key]?.songs ?? 0,
+          onRadio: onRadio[key]?.songs ?? 0,
+          status: statusOf(catalog, key),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+    };
+  }
+
+  async setRules(data: unknown) {
+    const { artists } = parse(radioRulesSchema, data);
+    await this.change((catalog) => {
+      const rules = { artists: { ...catalog.rules?.artists } };
+      for (const { name, allowed } of artists) rules.artists[artistKey(name)] = { name, allowed };
+      return { ...catalog, rules };
+    });
+  }
+
+  /** Token novo para o agente; o anterior deixa de valer. Só aparece esta vez. */
+  async createAgentToken(): Promise<string> {
+    const token = `radio_${randomBytes(32).toString("base64url")}`;
+    await this.change((catalog) => ({ ...catalog, agent: { hash: hashOf(token).toString("hex"), createdAt: new Date().toISOString() } }));
+    return token;
+  }
+
+  async revokeAgentToken() {
+    await this.change(({ agent: _revoked, ...catalog }) => catalog);
+  }
+
+  async isAgent(token: string): Promise<boolean> {
+    const { agent } = await this.current();
+    return Boolean(agent) && timingSafeEqual(hashOf(token), Buffer.from(agent?.hash ?? "", "hex"));
+  }
+
+  /** Recebe a lista da pasta e responde o que enviar. Guarda os artistas para o admin decidir. */
+  async plan(data: unknown) {
+    const { songs } = parse(radioPlanSchema, data);
+    await this.store.writeLibrary({ scannedAt: new Date().toISOString(), artists: artistsIn(songs) });
+    await this.change((catalog) => (catalog.agent ? { ...catalog, agent: { ...catalog.agent, usedAt: new Date().toISOString() } } : catalog));
+    return planSongs(await this.current(), songs);
+  }
+
+  /** Trecho já cortado pelo agente. As regras valem de novo aqui: quem decide é a API. */
+  async addFromAgent(data: unknown, audio: Buffer) {
+    const { file, start, ...credit } = parse(radioAgentTrackSchema, data);
+    if (!isBroadcastMp3(audio)) throw new Exception("O trecho não está no formato da transmissão", 400);
+    const check = (catalog: RadioCatalog) => {
+      const { send, skipped } = planSongs(catalog, [{ file, ...credit }]);
+      if (!send.length) throw new Exception(skipped.repeated ? "Essa música já está na rádio" : "Artista não liberado", 409);
+    };
+    check(await this.current());
+    const id = randomUUID();
+    await this.store.writeAudio(id, audio);
+    const track = { id, ...credit, bytes: audio.length, start, addedAt: new Date().toISOString(), source: "agent" as const, file };
+    try {
+      await this.change((catalog) => {
+        check(catalog);
+        return { ...catalog, tracks: [track, ...catalog.tracks] };
+      });
+    } catch (error) {
+      await this.store.deleteAudio(id);
+      throw error;
+    }
+    return { id };
+  }
+
   async audio(id: string): Promise<Buffer> {
     this.find(await this.current(), id);
     return this.store.readAudio(id);
+  }
+
+  private recalled: Promise<void> | undefined;
+  /** Uma vez por processo: devolve à estação a memória e passa a guardá-la. Falhar aqui não tira a rádio do ar. */
+  private recall(): Promise<void> {
+    this.recalled ??= (async () => {
+      this.station.remember((await this.store.readHistory?.()) ?? []);
+      this.station.onPlayed = (recent) => {
+        this.store.writeHistory?.(recent).catch(() => devDebugger("Não foi possível guardar o que a rádio tocou", undefined, "warn"));
+      };
+    })().catch(() => {
+      this.recalled = undefined;
+    });
+    return this.recalled;
   }
 
   private find(catalog: RadioCatalog, id: string) {
@@ -138,8 +234,8 @@ export class RadioService {
   }
 
   private current(): Promise<RadioCatalog> {
-    this.catalog ??= this.store.readCatalog().then(
-      (catalog) => {
+    this.catalog ??= Promise.all([this.store.readCatalog(), this.recall()]).then(
+      ([catalog]) => {
         this.station.program(catalog.onAir, catalog.tracks);
         return catalog;
       },

@@ -4,6 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { songKey } from "../utils/songKey";
 import { type RadioTrack, radioStore } from "./radioStore";
 import { cutTrack } from "./trackCutter";
 
@@ -12,8 +13,8 @@ const PARALLEL = 4;
 async function main() {
   const items = JSON.parse(await readFile(process.argv[2] ?? "", "utf8")) as { file: string; title: string; artist: string; start?: number }[];
   const catalog = await radioStore.readCatalog();
-  const known = new Set(catalog.tracks.map(({ title, artist }) => `${title}|${artist}`));
-  const pending = items.map((item, order) => ({ ...item, order })).filter(({ title, artist }) => !known.has(`${title}|${artist}`));
+  const known = new Set(catalog.tracks.map(songKey));
+  const pending = items.map((item, order) => ({ ...item, order })).filter(({ title, artist }) => !known.has(songKey({ title, artist })));
   const added: { order: number; track: RadioTrack }[] = [];
   const failed: string[] = [];
   const work = async () => {

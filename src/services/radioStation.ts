@@ -1,3 +1,4 @@
+import { artistKey, songKey } from "../utils/songKey";
 import type { Announcer } from "./announcer";
 import { BYTES_PER_SECOND } from "./trackCutter";
 import type { RadioTrack } from "./radioStore";
@@ -7,6 +8,10 @@ const BEHIND = 5 * BYTES_PER_SECOND;
 const TICK_MS = 250;
 const PRELOAD = 20 * BYTES_PER_SECOND;
 const HISTORY = 16;
+/** Quantas músicas passam antes de o mesmo artista voltar, quando há outros. */
+const ARTIST_GAP = 2;
+/** Quanto do que já tocou a estação lembra, para não repetir. */
+const MEMORY = 1000;
 /** Minutos de música entre uma fala e outra do locutor; a primeira vem mais cedo. */
 const TALK_EVERY = { min: 8, max: 14 };
 const FIRST_TALK = { min: 3, max: 8 };
@@ -33,27 +38,33 @@ interface Airing {
   talk?: Buffer;
 }
 
-const mainArtist = ({ artist }: RadioTrack) => artist.split(/,|&/)[0]?.trim().toLowerCase();
 const credit = ({ id, title, artist }: RadioTrack) => ({ id, title, artist });
 
 const pause = ({ min, max }: { min: number; max: number }) => Math.round((min + Math.random() * (max - min)) * 60) * BYTES_PER_SECOND;
 
-/** Embaralha todas para a próxima rodada, evitando o mesmo artista duas vezes seguidas. */
-export function nextRound(tracks: RadioTrack[], last?: RadioTrack, random = Math.random): RadioTrack[] {
-  const pool = [...tracks];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j] as RadioTrack, pool[i] as RadioTrack];
-  }
-  const round: RadioTrack[] = [];
-  let previous = last;
-  while (pool.length > 0) {
-    const other = pool.findIndex((track) => !previous || mainArtist(track) !== mainArtist(previous));
-    const fresh = other >= 0 ? other : pool.findIndex(({ id }) => id !== previous?.id);
-    previous = pool.splice(Math.max(0, fresh), 1)[0] as RadioTrack;
-    round.push(previous);
-  }
-  return round;
+/**
+ * A próxima música. As que nunca tocaram vêm primeiro; depois, sorteia só entre as que estão há mais tempo
+ * paradas, então uma música só volta depois de pelo menos três quartos das outras. `recent` vai da mais
+ * antiga para a mais nova, por `songKey`: a mesma música cadastrada duas vezes conta como uma.
+ */
+export function nextTrack(tracks: RadioTrack[], recent: string[], random = Math.random): RadioTrack {
+  const last = new Map(recent.map((key, at) => [key, at]));
+  const playedAt = (track: RadioTrack) => last.get(songKey(track)) ?? -1;
+  const never = tracks.filter((track) => playedAt(track) < 0);
+  const oldest = never.length ? never : [...tracks].sort((a, b) => playedAt(a) - playedAt(b)).slice(0, Math.ceil(tracks.length / 4));
+  const lately = new Set(recent.slice(-ARTIST_GAP).map((key) => key.split("|")[1]));
+  const varied = oldest.filter(({ artist }) => !lately.has(artistKey(artist)));
+  // Um artista que se acumula entre as que faltam vai entrando já, para não sobrarem todas juntas no fim.
+  const count = new Map<string, number>();
+  for (const { artist } of oldest) count.set(artistKey(artist), (count.get(artistKey(artist)) ?? 0) + 1);
+  const previous = recent[recent.length - 1]?.split("|")[1];
+  const crowded = oldest.filter(({ artist }) => {
+    const key = artistKey(artist);
+    const same = count.get(key) ?? 0;
+    return key !== previous && same > 1 && same * 2 >= oldest.length;
+  });
+  const pool = crowded.length ? crowded : varied.length ? varied : oldest;
+  return pool[Math.floor(random() * pool.length)] as RadioTrack;
 }
 
 /**
@@ -62,7 +73,11 @@ export function nextRound(tracks: RadioTrack[], last?: RadioTrack, random = Math
  */
 export class RadioStation {
   private tracks: RadioTrack[] = [];
-  private queue: RadioTrack[] = [];
+  private recent: string[] = [];
+  /** Já sorteadas e ainda não ouvidas, que um reencaixe tirou da linha do tempo. */
+  private planned: RadioTrack[] = [];
+  /** Chamado quando a memória muda, para ela sobreviver a um reinício. */
+  onPlayed: ((recent: string[]) => void) | undefined;
   private airings: Airing[] = [];
   private startedAt = 0;
   /** Posição a partir da qual o locutor entra, assim que uma música terminar. */
@@ -89,6 +104,11 @@ export class RadioStation {
     return this.cursors.size;
   }
 
+  /** Devolve à estação o que ela tocou antes de reiniciar. */
+  remember(recent: string[]) {
+    this.recent = [...recent, ...this.recent].slice(-MEMORY);
+  }
+
   /** Aplica a lista do admin. A música removida sai do ar na hora; as outras seguem sem corte. */
   program(live: boolean, tracks: RadioTrack[]) {
     const wasOnAir = this.onAir;
@@ -99,7 +119,7 @@ export class RadioStation {
       for (const listener of this.cursors.keys()) listener.end();
       this.cursors.clear();
       this.airings = [];
-      this.queue = [];
+      this.planned = [];
       return this.rest();
     }
     if (!wasOnAir) {
@@ -110,14 +130,10 @@ export class RadioStation {
     const at = this.position();
     const known = new Map(tracks.map((track) => [track.id, track]));
     const ahead = this.airings.filter(({ from }) => from > at);
-    const planned = [...ahead.filter(({ talk }) => !talk).map(({ track }) => track), ...this.queue];
     // A fala que ainda não começou é refeita no novo encaixe: a hora certa depende do instante.
     this.talkAt = ahead.find(({ talk }) => talk)?.from ?? this.talkAt;
-    // A rodada continua de onde estava; música nova entra logo em seguida.
-    this.queue = [
-      ...tracks.filter(({ id }) => !before.has(id)),
-      ...planned.flatMap(({ id }) => known.get(id) ?? []),
-    ];
+    // O que estava programado volta na mesma ordem, sem o que saiu da lista.
+    this.planned = [...ahead.filter(({ talk }) => !talk).map(({ track }) => track), ...this.planned].flatMap(({ id }) => known.get(id) ?? []);
     this.airings = this.airings.filter(({ from }) => from <= at);
     const current = this.airings[this.airings.length - 1];
     if (current && !current.talk && !known.has(current.track.id)) current.to = Math.min(current.to, at);
@@ -202,8 +218,12 @@ export class RadioStation {
         this.airings.push({ track: ANNOUNCER, from, to: from + talk.length, talk });
         this.talkAt = from + pause(TALK_EVERY);
       } else {
-        if (this.queue.length === 0) this.queue = nextRound(this.tracks, [...this.airings].reverse().find((airing) => !airing.talk)?.track);
-        const track = this.queue.shift() as RadioTrack;
+        let track = this.planned.shift();
+        if (!track) {
+          track = nextTrack(this.tracks, this.recent);
+          this.recent = [...this.recent, songKey(track)].slice(-MEMORY);
+          this.onPlayed?.(this.recent);
+        }
         this.airings.push({ track, from, to: from + track.bytes });
       }
       if (this.airings.length > HISTORY) this.airings.shift();
@@ -217,7 +237,6 @@ export class RadioStation {
     airing.audio ??= this.load(airing.track.id).catch(() => {
       // Sem o arquivo, a música sai da programação e a próxima entra no lugar.
       this.tracks = this.tracks.filter(({ id }) => id !== airing.track.id);
-      this.queue = [];
       airing.to = Math.max(airing.from, Math.min(airing.to, this.position()));
       this.airings = this.airings.filter(({ from }) => from <= airing.from);
       return Buffer.alloc(0);

@@ -1,6 +1,6 @@
 {
   "name": "ws-portifolio-backend",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "",
   "scripts": {
     "dev": "bun run lint:fix && bun run --watch src/app.ts",
@@ -13,6 +13,8 @@
     "build": "bunx prisma generate && bunx tsc -p tsconfig.build.json",
     "start": "bun dist/src/app.js",
     "radio:import": "bun run src/services/importRadio.ts",
+    "radio:agent": "bun run src/agent/radioAgent.ts",
+    "radio:agent:build": "bun build --compile src/agent/radioAgent.ts --outfile dist/radio-agente",
     "worker": "bun run src/worker-entry.ts",
     "worker:backfill": "bun run src/worker-entry.ts --backfill",
     "start:worker": "bun dist/src/worker-entry.js",

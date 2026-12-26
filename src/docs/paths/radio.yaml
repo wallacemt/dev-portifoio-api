@@ -22,6 +22,64 @@ paths:
       responses:
         '200': { description: "`{ onAir, listeners, now, tracks }`" }
         '503': { description: Armazém não configurado }
+  /radio/private/sync:
+    get:
+      tags: [Radio]
+      summary: Artistas da pasta e do ar e token do agente
+      responses:
+        '200': { description: "`{ scannedAt, token, artists: [{ name, inFolder, onRadio, status }] }`" }
+  /radio/private/sync/rules:
+    put:
+      tags: [Radio]
+      summary: Libera ou bloqueia artistas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [artists], properties: { artists: { type: array, items: { type: object, required: [name, allowed], properties: { name: { type: string }, allowed: { type: boolean } } } } } }
+      responses:
+        '200': { description: Salvas }
+  /radio/private/sync/token:
+    post:
+      tags: [Radio]
+      summary: Cria o token do agente (o anterior deixa de valer); aparece uma vez
+      responses:
+        '201': { description: "`{ token }`" }
+    delete:
+      tags: [Radio]
+      summary: Revoga o token do agente
+      responses:
+        '200': { description: Revogado }
+  /radio/agent/plan:
+    post:
+      tags: [Radio]
+      summary: O agente manda o que há na pasta e recebe o que enviar
+      description: "Autenticação pelo token do agente (`Authorization: Bearer radio_…`), não pelo login."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [songs], properties: { songs: { type: array, items: { type: object, properties: { file: { type: string, description: SHA-1 do arquivo }, title: { type: string }, artist: { type: string } } } } } }
+      responses:
+        '200': { description: "`{ send: [file], skipped: { repeated, pending, blocked } }`" }
+        '401': { description: Token inválido }
+  /radio/agent/tracks:
+    post:
+      tags: [Radio]
+      summary: Envia um trecho já cortado (MP3 128 kbps, 44,1 kHz, estéreo, até 120 s)
+      parameters:
+        - { in: query, name: title, required: true, schema: { type: string } }
+        - { in: query, name: artist, required: true, schema: { type: string } }
+        - { in: query, name: file, required: true, schema: { type: string } }
+        - { in: query, name: start, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          audio/mpeg: { schema: { type: string, format: binary } }
+      responses:
+        '201': { description: Adicionado }
+        '400': { description: Formato recusado }
+        '409': { description: Repetida ou artista não liberado }
   /radio/private/on-air:
     put:
       tags: [Radio]

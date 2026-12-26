@@ -59,6 +59,7 @@ class App {
     this.app.use("/portraits/private", new PortraitController().routerPrivate);
     this.app.use("/portraits", new PortraitController().routerPublic);
     this.app.use("/radio/private", new RadioController().routerPrivate);
+    this.app.use("/radio/agent", new RadioController().routerAgent);
     this.app.use("/radio", new RadioController().routerPublic);
     this.app.use("/reviews/private", new ReviewController().routerPrivate);
     this.app.use("/reviews", new ReviewController().routerPublic);

@@ -125,6 +125,7 @@ Pedidos livres também funcionam:
 - **E-mail, senha, palavra secreta e tokens**: o modelo não pode ampliar o
   próprio acesso.
 - **Pôr a rádio no ar, enviar e remover músicas**: só no painel admin.
+- **Artistas liberados para o agente da pasta e o token dele**: só no painel admin.
 - **Prazo de guarda dos contatos**: decisão do dono, registrada no admin.
 - **Modelo de IA das traduções**: configuração do sistema.
 - **Arquivos do seu computador**: o MCP recebe imagens por URL pública. Para um

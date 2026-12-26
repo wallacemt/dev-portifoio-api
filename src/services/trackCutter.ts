@@ -28,6 +28,21 @@ async function ffmpeg(args: string[]): Promise<{ stdout: Buffer; stderr: Buffer 
   }
 }
 
+const DURATION = /Duration: (\d+):(\d+):([\d.]+)/;
+const TAG = /^([a-z_]+)=(.*)$/i;
+
+/** Tags e duração do arquivo, sem decodificar o áudio. */
+export async function readTags(path: string): Promise<{ title?: string; artist?: string; seconds: number }> {
+  const { stdout, stderr } = await ffmpeg([...INPUT.map((arg) => arg), "-i", path, "-map_metadata", "0:g", "-f", "ffmetadata", "-"]);
+  const tags: Record<string, string> = {};
+  for (const line of stdout.toString("utf8").split(/\r?\n/)) {
+    const [, key, value] = TAG.exec(line) ?? [];
+    if (key && value) tags[key.toLowerCase()] = value.replace(/\\(.)/g, "$1").trim();
+  }
+  const [, hours, minutes, seconds] = DURATION.exec(stderr.toString()) ?? [];
+  return { title: tags.title, artist: tags.artist ?? tags.album_artist, seconds: Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds ?? 0) };
+}
+
 /** Energia de cada segundo da música. */
 export function energyPerSecond(pcm: Buffer): number[] {
   const seconds = Math.floor(pcm.length / 2 / SCAN_RATE);
