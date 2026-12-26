@@ -262,6 +262,26 @@ model interest {
   @@index([ownerId, category, order])
 }
 
+// Fotos da seção "metade código, metade música". Coleção vazia = as fotos de fábrica (portraitDefaults.ts).
+model portrait {
+  id        String        @id @default(auto()) @map("_id") @db.ObjectId
+  url       String // sempre a original; o recorte entra na leitura
+  crop      PortraitCrop?
+  alt       String
+  order     Int           @default(0)
+  ownerId   String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+// Em pixels da imagem original.
+type PortraitCrop {
+  x      Int
+  y      Int
+  width  Int
+  height Int
+}
+
 // Recado de colega ou cliente. Só aparece no site depois de aprovado.
 model review {
   id           String   @id @default(auto()) @map("_id") @db.ObjectId

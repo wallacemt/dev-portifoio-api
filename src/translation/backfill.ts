@@ -48,6 +48,8 @@ async function findAllRecords(entity: EntityName): Promise<Record<string, unknow
       return await prisma.service.findMany();
     case "experience":
       return await prisma.experience.findMany();
+    case "portrait":
+      return await prisma.portrait.findMany();
     case "interest":
       return await prisma.interest.findMany();
     case "review":

@@ -106,6 +106,7 @@ Pedidos livres também funcionam:
 | `list_badges`, `create_badge`, `update_badge` | Badges |
 | `list_experiences`, `create_experience`, `update_experience` | Linha do tempo |
 | `list_interests`, `create_interest`, `update_interest`, `reorder_interests` | Além do código |
+| `list_portraits`, `create_portrait`, `update_portrait`, `reorder_portraits` | Fotos da seção "metade código, metade música" |
 | `list_radio_tracks`, `update_radio_track` | Músicas da rádio: ver a lista e corrigir título e artista |
 | `get_pricing`, `update_pricing`, `confirm_pricing` | Faixas de orçamento do formulário |
 
