@@ -1,7 +1,8 @@
 FROM oven/bun:1-alpine AS deps
 WORKDIR /app
 COPY bun.lock package.json ./
-RUN bun install --frozen-lockfile --production
+# Sem --omit=peer, o CLI do Prisma e o TypeScript viriam junto.
+RUN bun install --frozen-lockfile --production --omit=peer
 # O Prisma traz motores em WebAssembly de outros bancos e mapas de depuração; aqui só roda o motor nativo do MongoDB.
 RUN find node_modules/@prisma/client/runtime \( -name "*wasm-base64*" -o -name "*.map" \) -delete
 
