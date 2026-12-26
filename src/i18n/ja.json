@@ -182,6 +182,7 @@
       "tuning": "選局中",
       "offAir": "放送休止中",
       "liveHint": "サルヴァドールから生放送：みんなが同じ曲を聴いています",
+      "listening": "現在のリスナー：{count}人",
       "closePlayer": "プレーヤーを隠す",
       "showPlayer": "プレーヤーを表示",
       "playerOptions": "音量と曲",

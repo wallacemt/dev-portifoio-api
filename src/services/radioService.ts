@@ -5,11 +5,13 @@ import { join } from "node:path";
 import type { z } from "zod";
 import { Exception } from "../utils/exception";
 import { radioOnAirSchema, radioTrackSchema, radioUploadSchema } from "../validations/radioValidation";
+import { Announcer } from "./announcer";
 import { type Listener, RadioStation } from "./radioStation";
 import { isRadioConfigured, type RadioCatalog, radioStore } from "./radioStore";
 import { BYTES_PER_SECOND, cutTrack } from "./trackCutter";
 
-const MAX_LISTENERS = 100;
+/** O processo abre até 1024 conexões na VPS; o resto fica para os outros pedidos. */
+const MAX_LISTENERS = 500;
 const MAX_PER_ADDRESS = 5;
 
 const same = (a: { title: string; artist: string }, b: { title: string; artist: string }) =>
@@ -28,7 +30,7 @@ export class RadioService {
   private writing: Promise<unknown> = Promise.resolve();
   private readonly addresses = new Map<string, number>();
 
-  constructor(store = radioStore, station = new RadioStation((id) => store.readAudio(id))) {
+  constructor(store = radioStore, station = new RadioStation((id) => store.readAudio(id), Date.now, new Announcer())) {
     this.store = store;
     this.station = station;
   }

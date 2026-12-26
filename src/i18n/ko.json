@@ -182,6 +182,7 @@
       "tuning": "주파수 맞추는 중",
       "offAir": "방송 중이 아님",
       "liveHint": "살바도르 생방송: 모두가 같은 곡을 듣고 있어요",
+      "listening": "지금 듣는 사람: {count}명",
       "closePlayer": "플레이어 숨기기",
       "showPlayer": "플레이어 보기",
       "playerOptions": "볼륨과 곡",

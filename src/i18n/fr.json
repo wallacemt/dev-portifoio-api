@@ -182,6 +182,7 @@
       "tuning": "Recherche de la station",
       "offAir": "Radio hors antenne",
       "liveHint": "En direct de Salvador : tout le monde écoute la même chanson",
+      "listening": "À l’écoute : {count}",
       "closePlayer": "Masquer le lecteur",
       "showPlayer": "Afficher le lecteur",
       "playerOptions": "Volume et morceaux",
