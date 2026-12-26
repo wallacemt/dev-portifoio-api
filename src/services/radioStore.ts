@@ -22,6 +22,8 @@ export interface RadioCatalog {
   tracks: RadioTrack[];
   /** Escolhas do dono sobre o que o agente pode enviar. */
   rules?: { artists: Record<string, { name: string; allowed: boolean }> };
+  /** Removidas pelo dono: o agente não manda de novo. */
+  removed?: { key: string; title: string; artist: string; file?: string; removedAt: string }[];
   /** Token do agente: só o hash fica guardado. */
   agent?: { hash: string; createdAt: string; usedAt?: string };
 }
@@ -29,6 +31,9 @@ export interface RadioCatalog {
 /** O que o agente viu na pasta da última vez. */
 export interface RadioLibrary {
   scannedAt: string;
+  folder?: string;
+  /** Hash de tudo que estava na pasta: o que veio dela e não está aqui sumiu. */
+  present?: string[];
   artists: Record<string, { name: string; songs: number }>;
 }
 
@@ -36,6 +41,8 @@ const CATALOG = "catalog.json";
 /** O que já tocou, fora da lista: é gravado a cada música. */
 const HISTORY = "history.json";
 const LIBRARY = "library.json";
+/** Bytes transmitidos por dia. */
+const USAGE = "usage.json";
 const audioKey = (id: string) => `tracks/${id}.mp3`;
 
 export const isRadioConfigured = () => Boolean(env.RADIO_S3_ENDPOINT && env.RADIO_S3_ACCESS_KEY && env.RADIO_S3_SECRET_KEY);
@@ -75,6 +82,13 @@ export const radioStore = {
   },
   async writeLibrary(library: RadioLibrary): Promise<void> {
     await store().write(LIBRARY, JSON.stringify(library), { type: "application/json" });
+  },
+  async readUsage(): Promise<Record<string, number>> {
+    const file = store().file(USAGE);
+    return (await file.exists()) ? ((await file.json()) as Record<string, number>) : {};
+  },
+  async writeUsage(days: Record<string, number>): Promise<void> {
+    await store().write(USAGE, JSON.stringify(days), { type: "application/json" });
   },
   async readAudio(id: string): Promise<Buffer> {
     return Buffer.from(await store().file(audioKey(id)).arrayBuffer());

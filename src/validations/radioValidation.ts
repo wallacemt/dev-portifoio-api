@@ -11,6 +11,12 @@ export const radioUploadSchema = radioTrackSchema.extend({
 export const radioOnAirSchema = z.object({ onAir: z.boolean() });
 
 const file = z.string().regex(/^[a-f0-9]{40}$/, "Hash do arquivo inválido");
-export const radioPlanSchema = z.object({ songs: z.array(z.object({ file, title, artist })).max(20_000) });
+export const radioPlanSchema = z.object({
+  folder: z.string().max(400).optional(),
+  songs: z.array(z.object({ file, title, artist })).max(20_000),
+  present: z.array(file).max(20_000).optional(),
+});
+export const radioMissingSchema = z.object({ ids: z.array(z.string()).min(1).max(5000), action: z.enum(["remove", "keep"]) });
+export const radioRestoreSchema = z.object({ keys: z.array(z.string()).min(1).max(5000) });
 export const radioAgentTrackSchema = radioTrackSchema.extend({ file, start: z.coerce.number().int().min(0).max(36_000) });
 export const radioRulesSchema = z.object({ artists: z.array(z.object({ name: artist, allowed: z.boolean() })).max(5000) });
