@@ -6,7 +6,6 @@ import { InstagramService, type InstagramPost, isInstagramImage, titleOf, toDraw
 const cdn = "https://scontent-gru1-1.cdninstagram.com/v/a.jpg?oe=1";
 const post = (id: string, day: number, extra: Partial<InstagramPost> = {}): InstagramPost => ({
   id,
-  username: "wstm_arts",
   media_type: "IMAGE",
   media_url: cdn,
   permalink: `https://www.instagram.com/p/${id}/`,
@@ -53,9 +52,6 @@ describe("lista de desenhos", () => {
     expect(drawings[1]?.source).toBe("capa");
     expect(drawings[2]?.source).toBe("primeira");
   });
-  it("ignora postagens de outra conta", () => {
-    expect(toDrawings([post("a", 1, { username: "outra" })])).toEqual([]);
-  });
   it("não expõe o endereço do Instagram nem o token", async () => {
     env.INSTAGRAM_ACCESS_TOKEN = "segredo";
     answer(() => Response.json({ data: [post("a", 1, { caption: "Jinbe" })] }));
@@ -97,6 +93,12 @@ describe("imagem do desenho", () => {
     const service = new InstagramService();
     expect((await service.image("a")).type).toBe("image/jpeg");
     await expect(service.image("b")).rejects.toThrow("Desenho não encontrado");
+  });
+  it("responde 502 se a conexão cair no meio da imagem", async () => {
+    env.INSTAGRAM_ACCESS_TOKEN = "segredo";
+    const broken = () => new ReadableStream({ start: (controller) => controller.error(new Error("caiu")) });
+    answer((url) => (url === cdn ? new Response(broken(), { headers: { "content-type": "image/jpeg" } }) : Response.json({ data: [post("a", 1)] })));
+    await expect(new InstagramService().image("a")).rejects.toMatchObject({ status: 502 });
   });
   it("recusa resposta que não é imagem", async () => {
     env.INSTAGRAM_ACCESS_TOKEN = "segredo";

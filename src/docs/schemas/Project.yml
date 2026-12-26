@@ -40,6 +40,12 @@ components:
           type: string
           example: "https://meu-projeto.com/apresentacao"
           description: "Página de apresentação do projeto, quando não é a do deploy"
+        landingImage:
+          type: string
+          nullable: true
+          readOnly: true
+          example: "https://exemplo.com/landing.jpg"
+          description: "Captura da landing, feita pela API ao salvar o link"
         backend:
           type: string
           example: "https://github.com/usuario/projeto-backend"

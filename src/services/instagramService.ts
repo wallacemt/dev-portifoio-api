@@ -1,14 +1,12 @@
 import { env } from "../env";
 import { cachedJson } from "../utils/cachedJson";
-import { devDebugger } from "../utils/devDebugger";
 import { Exception } from "../utils/exception";
 import { getRedisClient } from "../utils/redisClient";
 
 const GRAPH = "https://graph.facebook.com/v27.0";
-const ACCOUNT = "wstm_arts";
-/** O token é de um usuário do sistema: `me` não é a conta do Instagram, então ela vai pelo id. */
+/** @wstm_arts. Vai pelo id: `me` é o usuário do sistema dono do token, e o nome da conta pode mudar. */
 const ACCOUNT_ID = "17841450552571914";
-const FIELDS = "id,username,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
+const FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
 const SHOWN = 5;
 /** Mais que os mostrados: uma postagem sem imagem não deixa buraco. */
 const FETCHED = 10;
@@ -29,7 +27,6 @@ interface Media {
 }
 export interface InstagramPost extends Media {
   id: string;
-  username?: string;
   caption?: string;
   permalink?: string;
   timestamp?: string;
@@ -63,12 +60,11 @@ export function titleOf(caption = ""): string | null {
   return null;
 }
 
-/** Só a conta dos desenhos: um token gerado para outra conta não publica nada aqui. */
 export function toDrawings(posts: InstagramPost[]): StoredDrawing[] {
   return posts
     .flatMap((post) => {
       const source = pictureOf(post) ?? post.children?.data?.map(pictureOf).find(Boolean);
-      if (post.username !== ACCOUNT || !source || !post.permalink || !post.timestamp) return [];
+      if (!(source && post.permalink && post.timestamp)) return [];
       return [{ id: post.id, title: titleOf(post.caption), permalink: post.permalink, postedAt: new Date(post.timestamp).toISOString(), source }];
     })
     .sort((a, b) => b.postedAt.localeCompare(a.postedAt))
@@ -94,7 +90,6 @@ async function graph<T>(path: string, token: string, params: Record<string, stri
 async function load(token: string): Promise<StoredDrawing[]> {
   const { data = [] } = await graph<{ data?: InstagramPost[] }>(`${ACCOUNT_ID}/media`, token, { fields: FIELDS, limit: String(FETCHED) });
   const drawings = toDrawings(data);
-  if (data.length && !drawings.length) devDebugger(`Nenhuma postagem de @${ACCOUNT}: o token é de outra conta?`, undefined, "warn");
   getRedisClient()?.set(LAST_GOOD_KEY, JSON.stringify(drawings), "EX", LAST_GOOD_TTL_S).catch(() => undefined);
   return drawings;
 }
@@ -114,7 +109,9 @@ export class InstagramService {
     const type = response?.headers.get("content-type")?.split(";")[0] ?? "";
     const size = Number(response?.headers.get("content-length") ?? 0);
     if (!response?.ok || !IMAGE_TYPES.includes(type) || size > MAX_IMAGE_BYTES) throw new Exception("Não foi possível carregar o desenho", 502);
-    return { type, body: Buffer.from(await response.arrayBuffer()) };
+    const body = await response.arrayBuffer().catch(() => null);
+    if (!body) throw new Exception("Não foi possível carregar o desenho", 502);
+    return { type, body: Buffer.from(body) };
   }
 
   private async stored(): Promise<StoredDrawing[]> {
@@ -123,7 +120,8 @@ export class InstagramService {
     try {
       return await cachedJson(LIST_KEY, HOUR_S, () => load(token));
     } catch (error) {
-      devDebugger("Desenhos do Instagram indisponíveis", error instanceof Error ? error.message : undefined, "warn");
+      // biome-ignore lint/suspicious/noConsole: também em produção; sem isto, um token revogado só apareceria como desenhos velhos ou sumidos.
+      console.warn("[instagram] desenhos indisponíveis:", error instanceof Error ? error.message : "erro desconhecido");
       const last = await getRedisClient()?.get(LAST_GOOD_KEY).catch(() => null);
       return last ? (JSON.parse(last) as StoredDrawing[]) : [];
     }

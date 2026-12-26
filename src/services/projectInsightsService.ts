@@ -3,7 +3,6 @@ import { env } from "../env";
 import { prisma } from "../prisma/prismaClient";
 import type { AnalyticsFilters } from "../types/analytics";
 import { galleryOf, originalCloudinary } from "../utils/cloudinaryTransform";
-import { devDebugger } from "../utils/devDebugger";
 import { Exception } from "../utils/exception";
 import { resolvePublicPage } from "../utils/publicUrl";
 import type { ProjectCaptureInput, ProjectUmamiInput } from "../validations/projectInsightsValidation";
@@ -152,6 +151,7 @@ export class ProjectInsightsService {
 export function refreshLandingImage(row: Pick<project, "id" | "landing" | "landingImage">): void {
   if (!row.landing || row.landingImage || !isScreenshotConfigured()) return;
   new ProjectInsightsService().captureLanding(row).catch((error) => {
-    devDebugger("Landing sem captura", error instanceof Error ? error.message : undefined, "warn");
+    // biome-ignore lint/suspicious/noConsole: em produção, é o único aviso de que a captura falhou.
+    console.warn("[landing] captura falhou:", error instanceof Error ? error.message : "erro desconhecido");
   });
 }

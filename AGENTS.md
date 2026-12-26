@@ -66,7 +66,7 @@ bun run worker
 - Há dois arquivos de lock: o Docker usa `bun.lock` e o lint do CI usa `package-lock.json`. Ao mudar dependências ou a versão, atualize os dois.
 - O lint não bloqueia o CI, e já existem avisos antigos. Rode nos arquivos que alterou e não aumente a lista.
 - O worker não inicia sem `REDIS_URL`: a cota diária é dividida com a API.
-- Trocar o token do Instagram por um de outra conta não basta: `instagramService.ts` fixa o @ e o id da conta.
+- Trocar o token do Instagram por um de outra conta não basta: `instagramService.ts` fixa o id da conta. O @ pode mudar sem quebrar a leitura.
 
 ## Deploy
 

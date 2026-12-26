@@ -72,11 +72,12 @@ describe("ProjectService.updateProject", () => {
     }) as unknown as typeof updateProject;
     try {
       const service = new ProjectService();
-      const inputs = [{ landing: "https://a.com/" }, { title: "Outro nome" }, { landing: "https://b.com/" }, { landing: "" }];
+      const inputs = [{ landing: "https://a.com/" }, { title: "Outro nome" }, { landing: "https://b.com/" }, { landing: "" }, { landing: "javascript:alert(1)" }];
       for (const input of inputs) await service.updateProject(input, "project-1").catch(() => undefined);
     } finally {
       Object.assign(ProjectRepository.prototype, { findProjectById, updateProject });
     }
+    expect(patches).toHaveLength(4);
     expect(patches[0]).not.toHaveProperty("landingImage");
     expect(patches[1]).not.toHaveProperty("landingImage");
     expect(patches[2]).toMatchObject({ landing: "https://b.com/", landingImage: null });

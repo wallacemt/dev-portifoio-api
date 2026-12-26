@@ -385,7 +385,7 @@ paths:
     post:
       tags: [Projects]
       summary: Captura telas do projeto e atualiza a capa, a galeria ou a imagem da landing
-      description: Só abre páginas da mesma origem do deploy, em endereço público.
+      description: Só abre endereços públicos, na mesma origem do deploy. Com `target` `landing`, abre o link de landing do projeto, que pode ter outra origem.
       security:
         - bearerAuth: []
       parameters:

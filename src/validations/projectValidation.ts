@@ -5,6 +5,7 @@ import { clearable } from "./clearable";
 
 const image = (message: string) => z.string().url({ message }).transform(originalCloudinary);
 const MAX_VIDEOS = 5;
+const HTTP_URL = /^https?:\/\//i;
 
 export const projectSchema = z.object({
   title: z
@@ -26,7 +27,7 @@ export const projectSchema = z.object({
   screenshots: z.array(image("A URL da imagem deve ser valida")),
   deployment: clearable(z.string().url({ message: "A URL do deploy deve ser valida" })),
   /** Página de apresentação, quando não é a mesma do deploy. Aparece na tela do computador do site. */
-  landing: clearable(z.string().url({ message: "A URL da landing deve ser valida" })),
+  landing: clearable(z.string().url({ message: "A URL da landing deve ser valida" }).regex(HTTP_URL, { message: "A URL da landing deve começar com http ou https" })),
   backend: clearable(z.string().url({ message: "A URL do backend deve ser valida" })),
   frontend: clearable(z.string().url({ message: "A URL do frontend deve ser valida" })),
   previewImage: image("A URL da imagem de preview deve ser valida"),
