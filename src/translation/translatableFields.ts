@@ -28,6 +28,8 @@ export const TRANSLATABLE = {
   experience: ["role", "description", "highlights"],
   // `byline` (autor, estúdio) is a proper noun — never translated.
   interest: ["title", "note"],
+  // Descrição da foto para leitores de tela.
+  portrait: ["alt"],
   // Words of a visitor, sent only after the owner approves them. Name and link are personal data and never leave.
   review: ["message", "role"],
 } as const;

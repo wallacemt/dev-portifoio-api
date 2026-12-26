@@ -1,3 +1,11 @@
+.git
+.github
+.vscode
+.env*
 node_modules
 dist
+docs
+*.md
 *.log
+Dockerfile
+docker-compose*.yaml

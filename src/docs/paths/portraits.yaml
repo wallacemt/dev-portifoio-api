@@ -1,0 +1,68 @@
+paths:
+  /portraits/owner/{ownerId}:
+    get:
+      tags: [Portraits]
+      summary: Fotos da seção "metade código, metade música", já recortadas
+      security: []
+      parameters:
+        - { in: path, name: ownerId, required: true, schema: { type: string } }
+        - { in: query, name: language, schema: { type: string } }
+      responses:
+        '200': { description: "Lista de `{ id, url, alt }`, na ordem de exibição" }
+  /portraits/private:
+    get:
+      tags: [Portraits]
+      summary: Fotos com a original (`url`), o recorte e a prévia
+      responses:
+        '200': { description: Lista }
+  /portraits/private/create:
+    post:
+      tags: [Portraits]
+      summary: Adiciona uma foto (até 16)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, alt]
+              properties:
+                url: { type: string, description: Endereço da imagem original no Cloudinary }
+                crop:
+                  type: object
+                  nullable: true
+                  description: Em pixels da imagem original; null mostra a foto inteira
+                  required: [x, y, width, height]
+                  properties:
+                    x: { type: integer, minimum: 0 }
+                    y: { type: integer, minimum: 0 }
+                    width: { type: integer, minimum: 100 }
+                    height: { type: integer, minimum: 100 }
+                alt: { type: string, minLength: 5, maxLength: 200 }
+      responses:
+        '201': { description: Adicionada }
+        '400': { description: "`{ error, field, code }`" }
+  /portraits/private/{id}/update:
+    put:
+      tags: [Portraits]
+      summary: Troca a foto, o recorte ou a descrição (parcial)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Atualizada }
+  /portraits/private/reorder:
+    put:
+      tags: [Portraits]
+      summary: Reordena; `ids` deve conter exatamente as fotos que existem
+      responses:
+        '200': { description: Reordenadas }
+        '400': { description: Ordem incompleta ou repetida }
+  /portraits/private/{id}/delete:
+    delete:
+      tags: [Portraits]
+      summary: Remove a foto; a última não pode ser removida
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Removida }
+        '409': { description: É a única foto }

@@ -1,36 +1,37 @@
-FROM oven/bun:canary-alpine AS builder
+FROM oven/bun:1-alpine AS deps
 WORKDIR /app
+COPY bun.lock package.json ./
+# Sem --omit=peer, o CLI do Prisma e o TypeScript viriam junto.
+RUN bun install --frozen-lockfile --production --omit=peer
+# O Prisma traz motores em WebAssembly de outros bancos e mapas de depuração; aqui só roda o motor nativo do MongoDB.
+RUN find node_modules/@prisma/client/runtime \( -name "*wasm-base64*" -o -name "*.map" \) -delete
 
-COPY bun.lock package.json tsconfig.json ./
-COPY ./prisma ./prisma
+
+FROM oven/bun:1-alpine AS builder
+WORKDIR /app
+COPY bun.lock package.json ./
 RUN bun install --frozen-lockfile
-
-COPY ./src ./src
-
-ARG DATABASE_URL
-ENV DATABASE_URL=$DATABASE_URL
-
+COPY tsconfig.json tsconfig.build.json ./
+COPY prisma ./prisma
+COPY src ./src
 RUN bun run build
 
 
-FROM oven/bun:canary-alpine
+FROM oven/bun:1-alpine
 WORKDIR /app
 
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/bun.lock ./
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/src/docs ./src/docs
-
-RUN bun install --frozen-lockfile --production
-RUN bunx prisma generate
-
-ENV NODE_ENV=production
-ENV PORT=8081
-
-EXPOSE 8081
-
-# ffmpeg corta e nivela as músicas da rádio.
+# ffmpeg corta e nivela as músicas da rádio; curl é usado na verificação de saúde da stack.
 RUN apk add --no-cache curl ffmpeg
 
+COPY package.json ./
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/dist ./dist
+COPY src/docs ./src/docs
+
+ENV NODE_ENV=production \
+    PORT=8081
+
+EXPOSE 8081
+# O worker usa esta mesma imagem com "dist/src/worker-entry.js".
 CMD ["bun", "dist/src/app.js"]

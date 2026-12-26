@@ -1,5 +1,4 @@
 import cors from "cors";
-import dotenv from "dotenv";
 import express, { type Application, type NextFunction, type Request, type Response } from "express";
 import swaggerUi from "swagger-ui-express";
 import { AnalyticsController } from "./controllers/analyticsController";
@@ -14,6 +13,7 @@ import { LeadController } from "./controllers/leadController";
 import { McpController } from "./controllers/mcpController";
 import { McpTokenController } from "./controllers/mcpTokenController";
 import { OwnerController } from "./controllers/ownerController";
+import { PortraitController } from "./controllers/portraitController";
 import { ProjectController } from "./controllers/projectController";
 import { RadioController } from "./controllers/radioController";
 import { ReviewController } from "./controllers/reviewController";
@@ -30,7 +30,6 @@ import { requestLogger } from "./middleware/requestLogger";
 import { devDebugger } from "./utils/devDebugger";
 import errorFilter from "./utils/isCustomError";
 
-dotenv.config();
 class App {
   app: Application;
   constructor() {
@@ -57,6 +56,8 @@ class App {
     this.app.use("/experiences", new ExperienceController().routerPublic);
     this.app.use("/interests/private", new InterestController().routerPrivate);
     this.app.use("/interests", new InterestController().routerPublic);
+    this.app.use("/portraits/private", new PortraitController().routerPrivate);
+    this.app.use("/portraits", new PortraitController().routerPublic);
     this.app.use("/radio/private", new RadioController().routerPrivate);
     this.app.use("/radio", new RadioController().routerPublic);
     this.app.use("/reviews/private", new ReviewController().routerPrivate);

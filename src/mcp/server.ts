@@ -14,6 +14,7 @@ import { InterestService } from "../services/interestService";
 import { LeadService } from "../services/leadService";
 import type { McpIdentity } from "../services/mcpTokenService";
 import { OwnerService } from "../services/ownerService";
+import { PortraitService } from "../services/portraitService";
 import { PricingService } from "../services/pricingService";
 import { ProjectInsightsService } from "../services/projectInsightsService";
 import { ProjectService } from "../services/projectService";
@@ -30,6 +31,7 @@ import { formationSchema } from "../validations/formationValidation";
 import { interestFields, interestReorderSchema } from "../validations/interestValidation";
 import { leadStatusSchema } from "../validations/leadValidation";
 import { ownerSchemaOptional } from "../validations/ownerValidations";
+import { portraitFields, portraitReorderSchema } from "../validations/portraitValidation";
 import { pricingSchema } from "../validations/pricingValidation";
 import { projectSchema } from "../validations/projectValidation";
 import { radioTrackSchema } from "../validations/radioValidation";
@@ -84,6 +86,7 @@ const formations = new FormationService();
 const certifications = new CertificationService();
 const experiences = new ExperienceService();
 const interests = new InterestService();
+const portraits = new PortraitService();
 const badges = new BadgeService();
 const pricing = new PricingService();
 const overview = new AdminOverviewService();
@@ -189,6 +192,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
   );
   tool("list_experiences", { title: "Listar experiências e projetos da linha do tempo" }, () => experiences.findAll(ownerId));
   tool("list_interests", { title: 'Listar interesses ("Além do código")' }, () => interests.findAll(ownerId));
+  tool("list_portraits", { title: 'Listar as fotos da seção "metade código, metade música"' }, () => portraits.findAll(ownerId));
   tool("list_radio_tracks", { title: "Listar as músicas da rádio e o que está no ar" }, () => radioService.list());
   tool(
     "get_project_metrics",
@@ -341,6 +345,22 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     (id, patch) => interests.update(id, ownerId, patch),
     "status: now (agora), favorite (sempre volto a) ou done. Título de obra não é traduzido, salvo translateTitle=true."
   );
+  crud(
+    "portrait",
+    "foto da seção Sobre",
+    portraitFields,
+    (data) => portraits.create(ownerId, data),
+    (id, patch) => portraits.update(id, ownerId, patch),
+    "Foto em pé (4:5). `alt` descreve a cena para quem não a vê; `crop` é o recorte em pixels da imagem original e null mostra a foto inteira."
+  );
+  tool(
+    "reorder_portraits",
+    { title: "Reordenar as fotos da seção Sobre", description: "`ids` precisa ter todas as fotos, na nova ordem.", input: portraitReorderSchema, write: true },
+    async (args) => {
+      await portraits.reorder(ownerId, args);
+      return { ok: true };
+    }
+  );
   tool(
     "set_project_visibility",
     { title: "Mostrar ou ocultar um projeto", input: z.object({ id: objectId, visible: z.boolean() }), write: true },
@@ -391,7 +411,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
       description: "Recebe a URL https pública de uma imagem e devolve a URL hospedada, para usar em capa, logo, galeria ou ícone.",
       input: z.object({
         url: z.string().url().startsWith("https://", "Use uma URL https").max(2000),
-        folder: z.enum(["projects/preview", "projects/logo", "projects/screenshots", "skills", "formations", "badges", "certifications/badges"]),
+        folder: z.enum(["projects/preview", "projects/logo", "projects/screenshots", "skills", "formations", "badges", "certifications/badges", "portraits"]),
       }),
       write: true,
       openWorld: true,

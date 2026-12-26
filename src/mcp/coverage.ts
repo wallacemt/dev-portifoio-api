@@ -74,6 +74,12 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Owner GET /ai-config": skip("Modelo de tradução só no painel admin"),
   "Owner PATCH /ai-config": skip("Modelo de tradução só no painel admin"),
 
+  "Portrait GET /": tool("list_portraits"),
+  "Portrait POST /create": tool("create_portrait"),
+  "Portrait PUT /reorder": tool("reorder_portraits"),
+  "Portrait PUT /:id/update": tool("update_portrait"),
+  "Portrait DELETE /:id/delete": DELETION,
+
   "Project POST /create": tool("create_project"),
   "Project PUT /:id/update": tool("update_project"),
   "Project DELETE /:id/delete": DELETION,

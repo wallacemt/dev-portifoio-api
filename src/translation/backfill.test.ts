@@ -25,6 +25,7 @@ function withFakeEntities() {
     experience: prisma.experience.findMany,
     interest: prisma.interest.findMany,
     review: prisma.review.findMany,
+    portrait: prisma.portrait.findMany,
   };
 
   //biome-ignore lint/suspicious/noExplicitAny: test doubles, matching the delegate's actual runtime shape is not the point here
@@ -47,6 +48,8 @@ function withFakeEntities() {
   (prisma.interest as any).findMany = async () => [];
   // biome-ignore lint/suspicious/noExplicitAny: test-only stub.
   (prisma.review as any).findMany = async () => [];
+  // biome-ignore lint/suspicious/noExplicitAny: test-only stub.
+  (prisma.portrait as any).findMany = async () => [];
 
   return () => {
     prisma.project.findMany = originals.project;
@@ -59,6 +62,7 @@ function withFakeEntities() {
     prisma.experience.findMany = originals.experience;
     prisma.interest.findMany = originals.interest;
     prisma.review.findMany = originals.review;
+    prisma.portrait.findMany = originals.portrait;
   };
 }
 

@@ -18,3 +18,12 @@ export const optimizeCloudinary = (img: string | null): string | null => {
   //biome-ignore lint: this regex is correct
   return original.replace(/^.*\/upload\//, (match) => `${match}${TRANSFORM}`);
 };
+
+const UPLOAD_BASE = /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//;
+
+/** Foto recortada na leitura: guardada, continua inteira e pode ser recortada de novo. Imagem do próprio site passa direto. */
+export const croppedCloudinary = (url: string, crop: { x: number; y: number; width: number; height: number } | null): string =>
+  url.replace(
+    UPLOAD_BASE,
+    (base) => `${base}${crop ? `c_crop,x_${crop.x},y_${crop.y},w_${crop.width},h_${crop.height}/` : ""}c_limit,w_1600/q_auto:good/`,
+  );
