@@ -1,4 +1,4 @@
-import express, { type Request, type Response, Router } from "express";
+import express, { type NextFunction, type Request, type Response, Router } from "express";
 import AuthPolice from "../middleware/authPolice";
 import { radioService } from "../services/radioService";
 import { clientIp } from "../utils/clientIp";
@@ -6,15 +6,34 @@ import errorFilter from "../utils/isCustomError";
 
 const AUDIO_BODY = express.raw({ type: ["audio/*", "video/mp4", "application/octet-stream"], limit: "40mb" });
 
+async function onlyAgent(req: Request, res: Response, next: NextFunction) {
+  try {
+    const [, token] = /^Bearer (radio_[\w-]+)$/.exec(req.headers.authorization ?? "") ?? [];
+    if (token && (await radioService.isAgent(token))) return next();
+    res.status(401).json({ error: "Token do agente inválido" });
+  } catch (error) {
+    errorFilter(error, res);
+  }
+}
+
 export class RadioController {
   routerPublic = Router();
   routerPrivate = Router();
+  routerAgent = Router();
 
   constructor() {
     this.routerPublic.get("/now", this.now.bind(this));
     this.routerPublic.get("/stream", this.stream.bind(this));
 
+    this.routerAgent.use(onlyAgent);
+    this.routerAgent.post("/plan", this.plan.bind(this));
+    this.routerAgent.post("/tracks", AUDIO_BODY, this.createFromAgent.bind(this));
+
     this.routerPrivate.use(AuthPolice);
+    this.routerPrivate.get("/sync", this.sync.bind(this));
+    this.routerPrivate.put("/sync/rules", this.setRules.bind(this));
+    this.routerPrivate.post("/sync/token", this.createToken.bind(this));
+    this.routerPrivate.delete("/sync/token", this.revokeToken.bind(this));
     this.routerPrivate.get("/", this.findAll.bind(this));
     this.routerPrivate.put("/on-air", this.setOnAir.bind(this));
     this.routerPrivate.post("/tracks/create", AUDIO_BODY, this.create.bind(this));
@@ -55,6 +74,56 @@ export class RadioController {
       );
       res.on("close", leave);
       if (res.destroyed) leave();
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async sync(_req: Request, res: Response) {
+    try {
+      res.status(200).json(await radioService.sync());
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async setRules(req: Request, res: Response) {
+    try {
+      await radioService.setRules(req.body);
+      res.status(200).json({ message: "Escolhas salvas" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async createToken(_req: Request, res: Response) {
+    try {
+      res.set("Cache-Control", "no-store").status(201).json({ token: await radioService.createAgentToken() });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async revokeToken(_req: Request, res: Response) {
+    try {
+      await radioService.revokeAgentToken();
+      res.status(200).json({ message: "Token revogado" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async plan(req: Request, res: Response) {
+    try {
+      res.status(200).json(await radioService.plan(req.body));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async createFromAgent(req: Request, res: Response) {
+    try {
+      res.status(201).json(await radioService.addFromAgent(req.query, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)));
     } catch (error) {
       errorFilter(error, res);
     }

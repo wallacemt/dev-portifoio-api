@@ -14,7 +14,8 @@ A API transmite uma programação só: quem liga o som do site entra na música 
 ## Como funciona
 
 - A programação anda pelo relógio, com ou sem ouvintes. O áudio só é buscado no armazém enquanto alguém ouve.
-- Cada rodada toca todas as músicas em ordem sorteada, sem repetir artista em seguida quando dá.
+- Cada música é sorteada na hora: primeiro as que nunca tocaram, depois só entre o quarto que está há mais tempo parado. Uma música volta depois de pelo menos três quartos das outras, sem repetir artista em seguida quando dá.
+- O que já tocou fica em `history.json` no armazém: reiniciar ou publicar não zera. A mesma música com grafias diferentes conta como uma (`src/utils/songKey.ts`).
 - O ouvinte recebe 5 segundos de folga para a rede oscilar sem engasgo. `GET /radio/now` já desconta esse atraso.
 - Todo trecho tem o mesmo formato (MP3, 128 kbps constantes, 44,1 kHz, estéreo, sem cabeçalho): é o que permite emendar um no outro. Não grave no armazém um arquivo que não passou por `cutTrack`.
 - `listeners`, em `/radio/now`, é o número de conexões abertas: a mesma pessoa em duas abas conta duas vezes.
@@ -39,7 +40,25 @@ Depois inclua o nome em `LINES`. O teste recusa arquivo faltando, sobrando ou em
 
 ## Armazém
 
-Bucket `radio`: `catalog.json` (no ar ou não, e a lista) e `tracks/<id>.mp3`. Variáveis `RADIO_S3_*` no `.env.example`. Sem elas, `/radio/now` responde fora do ar e o admin responde 503.
+Bucket `radio`: `catalog.json` (no ar ou não, a lista, as escolhas de artista e o hash do token), `history.json`, `library.json` e `tracks/<id>.mp3`. Variáveis `RADIO_S3_*` no `.env.example`. Sem elas, `/radio/now` responde fora do ar e o admin responde 503.
+
+## Agente da pasta
+
+Envia da pasta do seu computador só o que foi liberado em `/owner/radio` → Pasta do computador (dá para marcar vários artistas de uma vez). Nunca remove nada.
+
+```
+bun run radio:agent "D:/Música"            # simulação: mostra o que faria
+bun run radio:agent "D:/Música" --enviar
+```
+
+Crie o token no admin; o agente pergunta por ele na primeira vez e guarda em `~/.radio-agente.json` (ou use `RADIO_AGENT_TOKEN`). `RADIO_AGENT_API` aponta para outra API. Precisa do `ffmpeg`. `bun run radio:agent:build` gera um executável em `dist/`, que roda sem o Bun (o `ffmpeg` pode ficar ao lado dele).
+
+- **O que sobe:** artista liberado, ou que já toca na rádio e não foi bloqueado. Artista novo fica "sem escolha" e não sobe.
+- **Sem duplicar:** compara o hash do arquivo e título + artista principal, sem acentos, "feat." ou "remaster". Versão ao vivo é outra música.
+- **De fora:** arquivo com mais de 15 minutos, sem artista (nas tags ou como "Artista - Título"), ou ainda sendo copiado.
+- O corte é feito no computador; a API recebe só o trecho, confere o formato (`src/utils/broadcastMp3.ts`) e reaplica as regras.
+- Só o hash do token fica guardado (`catalog.json`); a lista de artistas da última leitura, em `library.json`.
+- Ainda não faz: remover ou renomear junto com a pasta, separar álbum em um arquivo, movimentos de obras, capas e identificação por som (issue 52).
 
 ## Carga em lote
 
@@ -51,4 +70,4 @@ bun run radio:import lista.json
 
 ## Testes
 
-`bun test ./src/services/radio.test.ts ./src/services/announcer.test.ts`, com relógio e armazém de mentira.
+`bun test ./src/services/radio.test.ts ./src/services/radioRules.test.ts ./src/services/announcer.test.ts ./src/agent`, com relógio e armazém de mentira.

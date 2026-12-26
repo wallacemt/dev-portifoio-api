@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import { RadioService } from "./radioService";
-import { type Listener, nextRound, RadioStation } from "./radioStation";
+import { type Listener, nextTrack, RadioStation } from "./radioStation";
 import type { RadioCatalog, radioStore, RadioTrack } from "./radioStore";
+import { songKey } from "../utils/songKey";
 import { BYTES_PER_SECOND, bestStart, energyPerSecond } from "./trackCutter";
 
 const SECONDS = 30;
@@ -32,14 +33,47 @@ function listen() {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 describe("programação", () => {
-  it("toca todas uma vez por rodada, sem o mesmo artista em seguida quando dá", () => {
-    const tracks = ["a", "b", "c", "d", "e", "f"].map((id, i) => make(id, i < 3 ? "Rachel Reis, Céu" : `Artista ${i}`));
-    for (let i = 0; i < 50; i++) {
-      const round = nextRound(tracks, tracks[0]);
-      expect(round.map(({ id }) => id).sort()).toEqual(["a", "b", "c", "d", "e", "f"]);
-      expect(round[0]?.artist).not.toBe("Rachel Reis, Céu");
+  it("só repete depois de três quartos das outras, e não cola o mesmo artista", () => {
+    const tracks = Array.from({ length: 20 }, (_, i) => make(`${i}`, i < 4 ? "Rachel Reis, Céu" : `Artista ${i}`));
+    const recent: string[] = [];
+    const order: RadioTrack[] = [];
+    for (let i = 0; i < 400; i++) {
+      const track = nextTrack(tracks, recent);
+      recent.push(songKey(track));
+      order.push(track);
     }
-    expect(nextRound([make("a")], make("a"))).toHaveLength(1);
+    expect(new Set(order.slice(0, 20).map(({ id }) => id)).size).toBe(20);
+    for (const { id } of tracks) {
+      const at = order.flatMap((track, i) => (track.id === id ? [i] : []));
+      expect(Math.min(...at.slice(1).map((value, i) => value - (at[i] as number)))).toBeGreaterThanOrEqual(15);
+    }
+    expect(order.every((track, i) => !i || track.artist !== order[i - 1]?.artist)).toBe(true);
+    expect(nextTrack([make("a")], [songKey(make("a"))]).id).toBe("a");
+  });
+
+  it("não troca a próxima quando o admin relê a lista", async () => {
+    const tracks = Array.from({ length: 30 }, (_, i) => make(String.fromCharCode(65 + i)));
+    const { station, time } = setup(tracks);
+    // Perto do fim da primeira, a segunda já está programada.
+    station.now();
+    time.ms += 20_000;
+    const before = station.now();
+    station.program(true, [...tracks]);
+    time.ms += 30_000;
+    const control = station.now();
+    for (let i = 0; i < 5; i++) station.program(true, [...tracks]);
+    const after = station.now();
+    if (!(before.onAir && control.onAir && after.onAir)) throw new Error("fora do ar");
+    expect(control.track.id).not.toBe(before.track.id);
+    expect(after.track.id).toBe(control.track.id);
+    expect(after.played.map(({ id }) => id)).toEqual(control.played.map(({ id }) => id));
+  });
+
+  it("lembra o que tocou antes de reiniciar", () => {
+    const { station } = setup(["a", "b", "c"].map((id) => make(id)));
+    station.remember([songKey(make("a")), songKey(make("b"))]);
+    const now = station.now();
+    expect(now.onAir && now.track.id).toBe("c");
   });
 
   it("anda pelo relógio sem ouvintes, sem buscar nenhum áudio", () => {
@@ -146,7 +180,7 @@ describe("lista", () => {
       deleteAudio: async (id: string) => {
         state.deleted.push(id);
       },
-    } as typeof radioStore;
+    } as unknown as typeof radioStore;
     return { state, radio: new RadioService(store) };
   }
 
