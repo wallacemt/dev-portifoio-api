@@ -47,7 +47,7 @@ const envSchema = z.object({
   YOUTUBE_CHANNEL_ID: z.string().default("UCc5-Z-P3VOhC8_bR_F3TOkw"),
   YOUTUBE_UPLOADS_PLAYLIST_ID: z.string().default("UUc5-Z-P3VOhC8_bR_F3TOkw"),
   YOUTUBE_API_KEY: z.string().trim().min(1),
-  /** Desenhos do Instagram (@w_stm_arts), só leitura. Sem o token, a lista sai vazia. */
+  /** Desenhos do Instagram (@wstm_arts), só leitura. Sem o token, a lista sai vazia. */
   INSTAGRAM_ACCESS_TOKEN: optionalText,
   /** URL pública do script.js; sem ela, deduzida de UMAMI_API_URL. */
   UMAMI_SCRIPT_URL: z.string().optional(),

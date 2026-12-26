@@ -6,7 +6,7 @@ import { InstagramService, type InstagramPost, isInstagramImage, titleOf, toDraw
 const cdn = "https://scontent-gru1-1.cdninstagram.com/v/a.jpg?oe=1";
 const post = (id: string, day: number, extra: Partial<InstagramPost> = {}): InstagramPost => ({
   id,
-  username: "w_stm_arts",
+  username: "wstm_arts",
   media_type: "IMAGE",
   media_url: cdn,
   permalink: `https://www.instagram.com/p/${id}/`,
@@ -14,8 +14,8 @@ const post = (id: string, day: number, extra: Partial<InstagramPost> = {}): Inst
   ...extra,
 });
 const realFetch = globalThis.fetch;
-const answer = (reply: (url: string) => Response) => {
-  globalThis.fetch = ((url: string) => Promise.resolve(reply(String(url)))) as unknown as typeof fetch;
+const answer = (reply: (url: string, init?: RequestInit) => Response) => {
+  globalThis.fetch = ((url: string, init?: RequestInit) => Promise.resolve(reply(String(url), init))) as unknown as typeof fetch;
 };
 
 beforeEach(() => {
@@ -71,30 +71,18 @@ describe("lista de desenhos", () => {
 });
 
 describe("token", () => {
-  it("renova o do Portainer, guarda o novo e passa a usá-lo", async () => {
-    const saved = new Map<string, string>();
-    const redis = {
-      get: async (key: string) => saved.get(key) ?? null,
-      set: async (key: string, value: string, ...options: unknown[]) => {
-        if (options.includes("NX") && saved.has(key)) return null;
-        saved.set(key, value);
-        return "OK";
-      },
-    };
-    jest.spyOn(redisClient, "getRedisClient").mockReturnValue(redis as unknown as ReturnType<typeof redisClient.getRedisClient>);
-    env.INSTAGRAM_ACCESS_TOKEN = "original";
-    const used: (string | null)[] = [];
-    answer((url) => {
-      if (url.includes("refresh_access_token")) return Response.json({ access_token: "renovado" });
-      used.push(new URL(url).searchParams.get("access_token"));
+  it("vai no cabeçalho, nunca na URL, e lê a conta pelo id", async () => {
+    env.INSTAGRAM_ACCESS_TOKEN = "segredo";
+    const calls: { url: string; authorization: string | null }[] = [];
+    answer((url, init) => {
+      calls.push({ url, authorization: new Headers(init?.headers).get("authorization") });
       return Response.json({ data: [post("a", 1)] });
     });
-    const service = new InstagramService();
-    await service.list();
-    saved.delete("instagram:drawings");
-    await service.list();
-    expect(used).toEqual(["renovado", "renovado"]);
-    expect([...saved.keys()].some((key) => key.includes("original"))).toBe(false);
+    await new InstagramService().list();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toStartWith("https://graph.facebook.com/v27.0/17841450552571914/media?");
+    expect(calls[0]?.url).not.toContain("segredo");
+    expect(calls[0]?.authorization).toBe("Bearer segredo");
   });
 });
 

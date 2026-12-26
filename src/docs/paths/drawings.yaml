@@ -2,7 +2,7 @@ paths:
   /utilis/drawings:
     get:
       tags: [Utilis]
-      summary: Os 5 desenhos mais recentes de @w_stm_arts no Instagram
+      summary: Os 5 desenhos mais recentes de @wstm_arts no Instagram
       description: |
         Lista em cache por 1 hora. Vazia sem `INSTAGRAM_ACCESS_TOKEN`; com o Instagram
         fora do ar, vale a última leitura boa.

@@ -1,12 +1,13 @@
-import { createHash } from "node:crypto";
 import { env } from "../env";
 import { cachedJson } from "../utils/cachedJson";
 import { devDebugger } from "../utils/devDebugger";
 import { Exception } from "../utils/exception";
 import { getRedisClient } from "../utils/redisClient";
 
-const GRAPH = "https://graph.instagram.com";
-const ACCOUNT = "w_stm_arts";
+const GRAPH = "https://graph.facebook.com/v27.0";
+const ACCOUNT = "wstm_arts";
+/** O token é de um usuário do sistema: `me` não é a conta do Instagram, então ela vai pelo id. */
+const ACCOUNT_ID = "17841450552571914";
 const FIELDS = "id,username,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
 const SHOWN = 5;
 /** Mais que os mostrados: uma postagem sem imagem não deixa buraco. */
@@ -14,10 +15,7 @@ const FETCHED = 10;
 const TIMEOUT_MS = 10_000;
 const HOUR_S = 3600;
 const DAY_S = 24 * HOUR_S;
-/** O token vale 60 dias a partir da última renovação. */
-const TOKEN_TTL_S = 60 * DAY_S;
-const RENEW_AFTER_MS = 7 * DAY_S * 1000;
-const RENEW_RETRY_S = DAY_S;
+const LAST_GOOD_TTL_S = 60 * DAY_S;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_TITLE = 60;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -84,51 +82,24 @@ export function isInstagramImage(source: string): boolean {
   return protocol === "https:" && /\.(cdninstagram\.com|fbcdn\.net)$/.test(hostname);
 }
 
-/** Nunca incluir a URL em erro ou log: ela leva o token. */
-async function graph<T>(path: string, params: Record<string, string>): Promise<T> {
-  const response = await fetch(`${GRAPH}/${path}?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+async function graph<T>(path: string, token: string, params: Record<string, string>): Promise<T> {
+  const response = await fetch(`${GRAPH}/${path}?${new URLSearchParams(params)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
   if (!response.ok) throw new Exception(`Instagram respondeu ${response.status}`, 502);
   return (await response.json()) as T;
 }
 
-/**
- * O token do Portainer é só o primeiro: a cada semana a API pede a renovação e
- * guarda o novo no Redis, em uma chave ligada ao original. Trocar o token no
- * Portainer começa uma chave nova.
- */
-async function currentToken(original: string): Promise<string> {
-  const redis = getRedisClient();
-  if (!redis) return original;
-  const key = `instagram:token:${createHash("sha256").update(original).digest("hex").slice(0, 16)}`;
-  const saved = await redis.get(key).catch(() => null);
-  const { token, renewedAt } = saved ? (JSON.parse(saved) as { token: string; renewedAt: number }) : { token: original, renewedAt: 0 };
-  if (Date.now() - renewedAt < RENEW_AFTER_MS) return token;
-  // Token com menos de 24 h ainda não renova: uma tentativa por dia basta.
-  const free = await redis.set(`${key}:retry`, "1", "EX", RENEW_RETRY_S, "NX").catch(() => null);
-  if (!free) return token;
-  try {
-    const renewed = await graph<{ access_token: string }>("refresh_access_token", { grant_type: "ig_refresh_token", access_token: token });
-    await redis.set(key, JSON.stringify({ token: renewed.access_token, renewedAt: Date.now() }), "EX", TOKEN_TTL_S);
-    return renewed.access_token;
-  } catch (error) {
-    devDebugger("Token do Instagram não renovado", error instanceof Error ? error.message : undefined, "warn");
-    return token;
-  }
-}
-
-async function load(original: string): Promise<StoredDrawing[]> {
-  const { data = [] } = await graph<{ data?: InstagramPost[] }>("me/media", {
-    fields: FIELDS,
-    limit: String(FETCHED),
-    access_token: await currentToken(original),
-  });
+async function load(token: string): Promise<StoredDrawing[]> {
+  const { data = [] } = await graph<{ data?: InstagramPost[] }>(`${ACCOUNT_ID}/media`, token, { fields: FIELDS, limit: String(FETCHED) });
   const drawings = toDrawings(data);
   if (data.length && !drawings.length) devDebugger(`Nenhuma postagem de @${ACCOUNT}: o token é de outra conta?`, undefined, "warn");
-  getRedisClient()?.set(LAST_GOOD_KEY, JSON.stringify(drawings), "EX", TOKEN_TTL_S).catch(() => undefined);
+  getRedisClient()?.set(LAST_GOOD_KEY, JSON.stringify(drawings), "EX", LAST_GOOD_TTL_S).catch(() => undefined);
   return drawings;
 }
 
-/** Os desenhos postados em @w_stm_arts. Só leitura: a API nunca publica nem altera nada lá. */
+/** Os desenhos postados em @wstm_arts. Só leitura: a API nunca publica nem altera nada lá. */
 export class InstagramService {
   /** Sem token ou com o Instagram fora do ar, a lista vem da última leitura boa ou vazia; nunca é erro. */
   async list(): Promise<Drawing[]> {
