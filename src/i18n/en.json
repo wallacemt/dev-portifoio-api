@@ -195,7 +195,9 @@
       "closeWindow": "Back to the room",
       "fullscreen": "Full screen",
       "zoomIn": "Move closer",
-      "zoomOut": "See a wider view"
+      "zoomOut": "See a wider view",
+      "computerOpen": "Computer: open {project}",
+      "easelAll": "My drawings: See on Instagram"
     }
   },
   "experience": {
@@ -281,7 +283,10 @@
       "view": "See the full drawing",
       "previous": "Previous drawing",
       "next": "Next drawing",
-      "close": "Close"
+      "close": "Close",
+      "seePost": "See on Instagram",
+      "seeAll": "See all on Instagram",
+      "untitled": "Drawing from {date}"
     }
   },
   "footer": {
@@ -293,7 +298,20 @@
     "location": "Salvador, Bahia, Brazil",
     "privacy": "This site uses Umami, with no cookies and no personally identifiable data.",
     "goodnight": "That is the end of the day here. Thank you for visiting.",
-    "backToTop": "Back to the window"
+    "backToTop": "Back to the window",
+    "tribute": {
+      "open": "Open Olavo's letter",
+      "title": "For Olavo",
+      "text": [
+        "This is a small tribute to the cat I had, who sadly is no longer here.",
+        "He is the reason this site has a cat: at the bedroom window, in the little bed down here in the footer, and even in the logo. Anyone passing by can still pet him.",
+        "Now he is always here on this page, for the whole world to see.",
+        "Thank you for keeping me company through everything. You were a true friend."
+      ],
+      "signature": "Missing you, Wallace",
+      "close": "Put the letter away",
+      "portrait": "Portrait of Olavo, a white and tabby cat, sitting on the windowsill with the Salvador sunset behind him"
+    }
   },
   "reviews": {
     "title": "What people say about me",

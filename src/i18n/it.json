@@ -195,7 +195,9 @@
       "closeWindow": "Torna nella stanza",
       "fullscreen": "Schermo intero",
       "zoomIn": "Avvicinati",
-      "zoomOut": "Allarga la vista"
+      "zoomOut": "Allarga la vista",
+      "computerOpen": "Computer: apri {project}",
+      "easelAll": "I miei disegni: Vedi su Instagram"
     }
   },
   "experience": {
@@ -281,7 +283,10 @@
       "view": "Vedi il disegno intero",
       "previous": "Disegno precedente",
       "next": "Disegno successivo",
-      "close": "Chiudi"
+      "close": "Chiudi",
+      "seePost": "Vedi su Instagram",
+      "seeAll": "Vedi tutti su Instagram",
+      "untitled": "Disegno del {date}"
     }
   },
   "footer": {
@@ -293,7 +298,20 @@
     "location": "Salvador, Bahia, Brasile",
     "privacy": "Questo sito usa Umami, senza cookie e senza dati personali identificabili.",
     "goodnight": "Qui la giornata finisce. Grazie della visita.",
-    "backToTop": "Torna alla finestra"
+    "backToTop": "Torna alla finestra",
+    "tribute": {
+      "open": "Apri la lettera di Olavo",
+      "title": "Per Olavo",
+      "text": [
+        "Questo è un piccolo omaggio al gatto che avevo e che purtroppo non è più qui.",
+        "È per lui che questo sito ha un gatto: alla finestra della camera, nella cuccia quaggiù e perfino nel logo. Chi passa può ancora fargli una carezza.",
+        "Ora è sempre presente in questa pagina, perché tutto il mondo possa vederlo.",
+        "Grazie per avermi fatto compagnia in ogni momento. Sei stato un vero amico."
+      ],
+      "signature": "Mi manchi, Wallace",
+      "close": "Riponi la lettera",
+      "portrait": "Ritratto di Olavo, gatto bianco e tigrato, seduto sul davanzale con il tramonto di Salvador alle spalle"
+    }
   },
   "reviews": {
     "title": "Cosa dicono di me",

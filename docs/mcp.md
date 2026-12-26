@@ -91,7 +91,7 @@ Pedidos livres também funcionam:
 | `list_github_repos`, `get_github_repo` | Juntar dados de um repositório público |
 | `create_project`, `update_project` | Criar e editar |
 | `set_project_visibility` | Mostrar ou ocultar no portfólio |
-| `capture_project_screens` | Fotografar o app publicado e atualizar capa ou galeria |
+| `capture_project_screens` | Fotografar o app publicado e atualizar capa ou galeria; ou refazer a imagem da landing |
 | `upload_image` | Copiar uma imagem pública para o portfólio |
 | `list_umami_websites`, `configure_project_umami` | Ligar as métricas do projeto |
 

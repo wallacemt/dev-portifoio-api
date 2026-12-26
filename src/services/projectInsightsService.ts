@@ -73,6 +73,10 @@ export class ProjectInsightsService {
 
   async capture(id: string, ownerId: string, input: ProjectCaptureInput) {
     const current = await this.findOwned(id, ownerId);
+    if (input.target === "landing") {
+      const capture = await this.captureLanding(current);
+      return { project: this.toView(await this.findOwned(id, ownerId)), captures: [capture] };
+    }
     const site = this.siteOf(current);
     const kept = input.mode === "replace" ? [] : current.screenshots;
     if (input.target === "screenshots" && kept.length + input.paths.length > MAX_SCREENSHOTS) {
@@ -87,6 +91,16 @@ export class ProjectInsightsService {
       data: input.target === "preview" ? { previewImage: cover } : { screenshots: [...kept, ...urls] },
     });
     return { project: this.toView(updated), captures };
+  }
+
+  /** Fotografa a landing para a tela do computador do site. */
+  async captureLanding({ id, landing }: Pick<project, "id" | "landing">): Promise<ProjectCapture> {
+    if (!landing) throw new Exception("O projeto não tem um link de landing", 409);
+    const [capture] = await this.captureSite(landing, { paths: [landing], viewport: "desktop", fullPage: false });
+    if (!capture) throw new Exception("Não foi possível capturar a página", 502);
+    // Se o link mudou durante a captura, a imagem já é de outra página.
+    await prisma.project.updateMany({ where: { id, landing }, data: { landingImage: capture.url } });
+    return capture;
   }
 
   /** Abre as páginas do site e envia as imagens ao Cloudinary, sem tocar em nenhum projeto. */
@@ -131,4 +145,13 @@ export class ProjectInsightsService {
     if (!row) throw new Exception("Projeto não encontrado", 404);
     return row;
   }
+}
+
+/** Depois de salvar, sem fazer o dono esperar: enquanto não houver captura, o site mostra a capa. */
+export function refreshLandingImage(row: Pick<project, "id" | "landing" | "landingImage">): void {
+  if (!row.landing || row.landingImage || !isScreenshotConfigured()) return;
+  new ProjectInsightsService().captureLanding(row).catch((error) => {
+    // biome-ignore lint/suspicious/noConsole: em produção, é o único aviso de que a captura falhou.
+    console.warn("[landing] captura falhou:", error instanceof Error ? error.message : "erro desconhecido");
+  });
 }

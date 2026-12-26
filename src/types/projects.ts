@@ -8,6 +8,7 @@ export interface CreateProject {
   techs: string[];
   screenshots: string[];
   deployment?: string | null;
+  landing?: string | null;
   backend?: string | null;
   frontend?: string | null;
   videos?: string[];
@@ -28,6 +29,9 @@ export interface Project {
   techs: string[];
   screenshots: string[];
   deployment?: string | null;
+  landing?: string | null;
+  /** Captura da landing, feita pela API; nunca vem do formulário. */
+  landingImage?: string | null;
   backend?: string | null;
   frontend?: string | null;
   videos: string[];

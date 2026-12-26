@@ -28,7 +28,7 @@ export class ProjectRepository {
   async createProject(project: CreateProject) {
     return await prisma.project.create({ data: { ...project } });
   }
-  async updateProject(project: UpdateProjec, projectId: string) {
+  async updateProject(project: UpdateProjec & { landingImage?: string | null }, projectId: string) {
     return await prisma.project.update({
       where: { id: projectId },
       data: { ...project },

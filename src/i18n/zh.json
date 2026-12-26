@@ -195,7 +195,9 @@
       "closeWindow": "回到房间",
       "fullscreen": "全屏",
       "zoomIn": "靠近一点",
-      "zoomOut": "看得更广"
+      "zoomOut": "看得更广",
+      "computerOpen": "电脑：打开 {project}",
+      "easelAll": "我的画：在 Instagram 上查看"
     }
   },
   "experience": {
@@ -281,7 +283,10 @@
       "view": "查看完整画作",
       "previous": "上一幅",
       "next": "下一幅",
-      "close": "关闭"
+      "close": "关闭",
+      "seePost": "在 Instagram 上查看",
+      "seeAll": "在 Instagram 上查看全部",
+      "untitled": "{date} 的画"
     }
   },
   "footer": {
@@ -293,7 +298,20 @@
     "location": "巴西巴伊亚州萨尔瓦多",
     "privacy": "本网站使用 Umami，不使用 Cookie，也不收集可识别个人身份的数据。",
     "goodnight": "这里的一天结束了，谢谢你的来访。",
-    "backToTop": "回到窗边"
+    "backToTop": "回到窗边",
+    "tribute": {
+      "open": "打开写给 Olavo 的信",
+      "title": "致 Olavo",
+      "text": [
+        "谨以此小小地纪念我曾经养过的猫，很遗憾，它已经不在了。",
+        "因为它，这个网站才有了一只猫：在房间的窗边，在页脚的小床上，甚至在标志里。路过的人依然可以摸摸它。",
+        "如今它一直都在这个页面上，让全世界都能看见。",
+        "谢谢你在每时每刻陪伴着我。你是真正的朋友。"
+      ],
+      "signature": "想念你的 Wallace",
+      "close": "收起信",
+      "portrait": "Olavo 的画像：一只白色虎斑猫坐在窗台上，背后是萨尔瓦多的日落"
+    }
   },
   "reviews": {
     "title": "大家眼中的我",

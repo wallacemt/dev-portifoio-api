@@ -58,3 +58,29 @@ describe("ProjectService.createProject", () => {
     });
   });
 });
+
+describe("ProjectService.updateProject", () => {
+  it("drops the old landing picture only when the landing changes", async () => {
+    const { findProjectById, updateProject } = ProjectRepository.prototype;
+    const saved = { id: "project-1", landing: "https://a.com/", landingImage: "https://img/a.jpg", videos: [] };
+    const patches: unknown[] = [];
+    ProjectRepository.prototype.findProjectById = (() => Promise.resolve(saved)) as unknown as typeof findProjectById;
+    ProjectRepository.prototype.updateProject = ((patch: object) => {
+      patches.push(patch);
+      // Para aqui: a fila de tradução precisaria do banco.
+      return Promise.reject(new Error("fim"));
+    }) as unknown as typeof updateProject;
+    try {
+      const service = new ProjectService();
+      const inputs = [{ landing: "https://a.com/" }, { title: "Outro nome" }, { landing: "https://b.com/" }, { landing: "" }, { landing: "javascript:alert(1)" }];
+      for (const input of inputs) await service.updateProject(input, "project-1").catch(() => undefined);
+    } finally {
+      Object.assign(ProjectRepository.prototype, { findProjectById, updateProject });
+    }
+    expect(patches).toHaveLength(4);
+    expect(patches[0]).not.toHaveProperty("landingImage");
+    expect(patches[1]).not.toHaveProperty("landingImage");
+    expect(patches[2]).toMatchObject({ landing: "https://b.com/", landingImage: null });
+    expect(patches[3]).toMatchObject({ landing: null, landingImage: null });
+  });
+});

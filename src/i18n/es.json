@@ -195,7 +195,9 @@
       "closeWindow": "Volver al cuarto",
       "fullscreen": "Pantalla completa",
       "zoomIn": "Acercarse",
-      "zoomOut": "Ampliar la vista"
+      "zoomOut": "Ampliar la vista",
+      "computerOpen": "Computadora: abrir {project}",
+      "easelAll": "Mis dibujos: Ver en Instagram"
     }
   },
   "experience": {
@@ -281,7 +283,10 @@
       "view": "Ver el dibujo completo",
       "previous": "Dibujo anterior",
       "next": "Dibujo siguiente",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "seePost": "Ver en Instagram",
+      "seeAll": "Ver todos en Instagram",
+      "untitled": "Dibujo del {date}"
     }
   },
   "footer": {
@@ -293,7 +298,20 @@
     "location": "Salvador, Bahía, Brasil",
     "privacy": "Este sitio usa Umami, sin cookies ni datos personales identificables.",
     "goodnight": "Fin del día por aquí. Gracias por la visita.",
-    "backToTop": "Volver a la ventana"
+    "backToTop": "Volver a la ventana",
+    "tribute": {
+      "open": "Abrir la carta de Olavo",
+      "title": "Para Olavo",
+      "text": [
+        "Este es un sencillo homenaje al gato que tuve y que, por desgracia, ya no está aquí.",
+        "Por él este sitio tiene un gato: en la ventana del cuarto, en la camita de aquí abajo y hasta en el logo. Quien pasa todavía puede acariciarlo.",
+        "Ahora está siempre presente en esta página, para que lo vea el mundo entero.",
+        "Gracias por hacerme compañía en todo momento. Fuiste un amigo de verdad."
+      ],
+      "signature": "Te extraño, Wallace",
+      "close": "Guardar la carta",
+      "portrait": "Retrato de Olavo, un gato blanco y atigrado, sentado en el alféizar con el atardecer de Salvador al fondo"
+    }
   },
   "reviews": {
     "title": "Lo que dicen de mí",

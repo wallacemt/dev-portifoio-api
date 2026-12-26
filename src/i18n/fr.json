@@ -195,7 +195,9 @@
       "closeWindow": "Retourner dans la chambre",
       "fullscreen": "Plein écran",
       "zoomIn": "Se rapprocher",
-      "zoomOut": "Voir plus large"
+      "zoomOut": "Voir plus large",
+      "computerOpen": "Ordinateur : ouvrir {project}",
+      "easelAll": "Mes dessins: Voir sur Instagram"
     }
   },
   "experience": {
@@ -281,7 +283,10 @@
       "view": "Voir le dessin en entier",
       "previous": "Dessin précédent",
       "next": "Dessin suivant",
-      "close": "Fermer"
+      "close": "Fermer",
+      "seePost": "Voir sur Instagram",
+      "seeAll": "Tout voir sur Instagram",
+      "untitled": "Dessin du {date}"
     }
   },
   "footer": {
@@ -293,7 +298,20 @@
     "location": "Salvador, Bahia, Brésil",
     "privacy": "Ce site utilise Umami, sans cookies ni données personnelles identifiables.",
     "goodnight": "Fin de journée par ici. Merci de votre visite.",
-    "backToTop": "Retourner à la fenêtre"
+    "backToTop": "Retourner à la fenêtre",
+    "tribute": {
+      "open": "Ouvrir la lettre d'Olavo",
+      "title": "Pour Olavo",
+      "text": [
+        "Voici un modeste hommage au chat que j'ai eu et qui, malheureusement, n'est plus là.",
+        "C'est grâce à lui que ce site a un chat : à la fenêtre de la chambre, dans le petit lit en bas de page et même dans le logo. Ceux qui passent peuvent encore le caresser.",
+        "Il est maintenant toujours présent sur cette page, pour le monde entier.",
+        "Merci de m'avoir tenu compagnie à chaque instant. Tu as été un véritable ami."
+      ],
+      "signature": "Tu me manques, Wallace",
+      "close": "Ranger la lettre",
+      "portrait": "Portrait d'Olavo, chat blanc et tigré, assis sur le rebord de la fenêtre devant le coucher de soleil de Salvador"
+    }
   },
   "reviews": {
     "title": "Ce qu'on dit de moi",

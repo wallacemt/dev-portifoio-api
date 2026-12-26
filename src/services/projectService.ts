@@ -8,6 +8,7 @@ import { Exception } from "../utils/exception";
 import { projectSchema, projectSchemaOptional } from "../validations/projectValidation";
 
 import { galleryOf, optimizeCloudinary } from "../utils/cloudinaryTransform";
+import { refreshLandingImage } from "./projectInsightsService";
 
 /** A listagem põe a capa no início das capturas; o formulário que a leu não pode gravá-la como captura. */
 function withoutCover<T extends { previewImage?: string; screenshots?: string[] }>(project: T): T {
@@ -105,6 +106,7 @@ export class ProjectService {
           ...this.withLegacyPreviewVideoUrl(project),
           previewImage: optimizeCloudinary(project.previewImage),
           logoUrl: optimizeCloudinary(project.logoUrl ?? null),
+          landingImage: optimizeCloudinary(project.landingImage ?? null),
           isMostRecent: { isRecent: this.isMostRecent(project), text: projectTexts.isMostRecentText },
           screenshots: reorderedScreenshots,
           description: {
@@ -157,6 +159,7 @@ export class ProjectService {
     try {
       const res = await this.projectRepository.createProject(withoutCover(projectSchema.parse(project)));
       await enqueueTranslation("project", res.id, res);
+      refreshLandingImage(res);
       return this.withLegacyPreviewVideoUrl(res as Project);
     } catch (e) {
       if (e instanceof ZodError) {
@@ -168,11 +171,16 @@ export class ProjectService {
 
   async updateProject(project: UpdateProjec, projectId: string): Promise<Project> {
     if (!projectId || projectId === ":id") throw new Exception("ID do projeto invalido", 400);
-    if (!(await this.projectRepository.findProjectById(projectId))) throw new Exception("Projeto não encontrado", 404);
+    const current = await this.projectRepository.findProjectById(projectId);
+    if (!current) throw new Exception("Projeto não encontrado", 404);
     try {
       const { ownerId: _fixed, ...data } = projectSchemaOptional.parse(project);
-      const updated = await this.projectRepository.updateProject(withoutCover(data), projectId);
+      // Landing nova: a captura antiga mostraria outra página.
+      const moved = data.landing !== undefined && data.landing !== (current.landing ?? null);
+      const patch = moved ? { ...withoutCover(data), landingImage: null } : withoutCover(data);
+      const updated = await this.projectRepository.updateProject(patch, projectId);
       await enqueueTranslation("project", updated.id, updated);
+      refreshLandingImage(updated);
       return this.withLegacyPreviewVideoUrl(updated as Project);
     } catch (e) {
       if (e instanceof ZodError) {

@@ -148,6 +148,8 @@ model project {
   techs           String[]
   screenshots     String[]
   deployment      String?
+  landing         String? // página de apresentação; pode ter rota ou domínio próprio
+  landingImage    String? // captura da landing, feita pela API
   backend         String?
   frontend        String?
   previewImage    String

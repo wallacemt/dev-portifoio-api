@@ -195,7 +195,9 @@
       "closeWindow": "Voltar para o quarto",
       "fullscreen": "Tela cheia",
       "zoomIn": "Chegar mais perto",
-      "zoomOut": "Ver mais do mar"
+      "zoomOut": "Ver mais do mar",
+      "computerOpen": "Computador: abrir {project}",
+      "easelAll": "Meus desenhos: Ver no Instagram"
     }
   },
   "experience": {
@@ -281,7 +283,10 @@
       "view": "Ver o desenho inteiro",
       "previous": "Desenho anterior",
       "next": "Próximo desenho",
-      "close": "Fechar"
+      "close": "Fechar",
+      "seePost": "Ver no Instagram",
+      "seeAll": "Ver todos no Instagram",
+      "untitled": "Desenho de {date}"
     }
   },
   "footer": {
@@ -293,7 +298,20 @@
     "location": "Salvador, Bahia, Brasil",
     "privacy": "Este site usa Umami, sem cookies e sem dados pessoais identificáveis.",
     "goodnight": "Fim do dia por aqui. Obrigado pela visita.",
-    "backToTop": "Voltar para a janela"
+    "backToTop": "Voltar para a janela",
+    "tribute": {
+      "open": "Abrir a carta do Olavo",
+      "title": "Para o Olavo",
+      "text": [
+        "Esta é uma singela homenagem ao gato que eu tive e que, infelizmente, não está mais aqui.",
+        "Foi por ele que este site ganhou um gato: na janela do quarto, na caminha aqui do rodapé e até no logo. Quem passa ainda pode fazer um carinho nele.",
+        "Agora ele está sempre presente nesta página, para o mundo inteiro ver.",
+        "Obrigado por me fazer companhia em todos os momentos. Você foi um amigo de verdade."
+      ],
+      "signature": "Com saudade, Wallace",
+      "close": "Guardar a carta",
+      "portrait": "Retrato do Olavo, gato branco e tigrado, sentado no parapeito da janela com o pôr do sol de Salvador ao fundo"
+    }
   },
   "reviews": {
     "title": "O que falam sobre mim",
