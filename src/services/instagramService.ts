@@ -8,8 +8,8 @@ const GRAPH = "https://graph.facebook.com/v27.0";
 const ACCOUNT_ID = "17841450552571914";
 const FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
 const SHOWN = 5;
-/** Mais que os mostrados: uma postagem sem imagem não deixa buraco. */
-const FETCHED = 10;
+/** Bem mais que os mostrados: o site pode servir uma página antiga, e as imagens dela precisam continuar abrindo. */
+const FETCHED = 50;
 const TIMEOUT_MS = 10_000;
 const HOUR_S = 3600;
 const DAY_S = 24 * HOUR_S;
@@ -17,7 +17,7 @@ const LAST_GOOD_TTL_S = 60 * DAY_S;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_TITLE = 60;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const LIST_KEY = "instagram:drawings";
+const LIST_KEY = "instagram:drawings:recent";
 const LAST_GOOD_KEY = "instagram:drawings:last";
 
 interface Media {
@@ -67,8 +67,7 @@ export function toDrawings(posts: InstagramPost[]): StoredDrawing[] {
       if (!(source && post.permalink && post.timestamp)) return [];
       return [{ id: post.id, title: titleOf(post.caption), permalink: post.permalink, postedAt: new Date(post.timestamp).toISOString(), source }];
     })
-    .sort((a, b) => b.postedAt.localeCompare(a.postedAt))
-    .slice(0, SHOWN);
+    .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
 }
 
 /** O endereço vem da resposta do Instagram, mas a API só baixa da rede de imagens dele. */
@@ -98,10 +97,10 @@ async function load(token: string): Promise<StoredDrawing[]> {
 export class InstagramService {
   /** Sem token ou com o Instagram fora do ar, a lista vem da última leitura boa ou vazia; nunca é erro. */
   async list(): Promise<Drawing[]> {
-    return (await this.stored()).map(({ source: _source, ...drawing }) => ({ ...drawing, image: `/utilis/drawings/${drawing.id}/image` }));
+    return (await this.stored()).slice(0, SHOWN).map(({ source: _source, ...drawing }) => ({ ...drawing, image: `/utilis/drawings/${drawing.id}/image` }));
   }
 
-  /** A imagem com endereço fixo: o do Instagram expira. Só entrega as que estão na lista. */
+  /** A imagem com endereço fixo: o do Instagram expira. Só entrega as das postagens recentes. */
   async image(id: string): Promise<{ type: string; body: Buffer }> {
     const drawing = (await this.stored()).find((item) => item.id === id);
     if (!(drawing && isInstagramImage(drawing.source))) throw new Exception("Desenho não encontrado", 404);

@@ -12,11 +12,11 @@ paths:
   /utilis/drawings/{id}/image:
     get:
       tags: [Utilis]
-      summary: Imagem de um dos desenhos listados
+      summary: Imagem de um dos 50 desenhos mais recentes
       security: []
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
       responses:
         '200': { description: Imagem, content: { image/jpeg: { schema: { type: string, format: binary } } } }
-        '404': { description: Desenho fora da lista }
+        '404': { description: Desenho fora dos 50 mais recentes }
         '502': { description: O Instagram não entregou a imagem }
