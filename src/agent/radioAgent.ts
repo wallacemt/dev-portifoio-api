@@ -1,15 +1,18 @@
 //biome-ignore-all lint/suspicious/noConsole: programa de linha de comando
 /**
- * Agente da rádio: lê uma pasta de músicas e envia o que o dono liberou no admin. Nunca remove nada.
+ * Agente da rádio: lê uma pasta de músicas e envia o que o dono liberou no admin. Nunca remove nada:
+ * o que sumir da pasta aparece no admin para o dono decidir.
  * Uso: `bun run radio:agent "D:/Música" [--enviar]`. Sem `--enviar`, só mostra o que faria.
+ * `--agendar` repete o envio de hora em hora (Windows); `--desagendar` desliga.
  */
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { cutTrack, readTags } from "../services/trackCutter";
 import { creditFor, isAudio, LONG_SECONDS } from "./library";
+import { schedule, unschedule } from "./schedule";
 
 const CONFIG = join(homedir(), ".radio-agente.json");
 const API = "https://api.wallacedev.com.br";
@@ -57,9 +60,16 @@ async function scan(folder: string, config: Config) {
   const songs: (Entry & { path: string })[] = [];
   const left: string[] = [];
   const seen: Record<string, Entry> = {};
+  /** Tudo que continua na pasta, mesmo o que não dá para enviar agora. */
+  const present = new Set<string>();
+  // Outra pasta: o que foi lido da anterior não vale como presente.
+  const known = config.folder === folder ? config.seen : undefined;
   let next = 0;
   const work = async () => {
     for (let path = paths[next++]; path; path = paths[next++]) {
+      const before = known?.[path];
+      // Em cópia ou com erro de leitura, o arquivo ainda está lá: não conta como sumido.
+      if (before) present.add(before.file);
       try {
         const { size, mtimeMs: mtime } = await stat(path);
         if (Date.now() - mtime < SETTLE_MS) {
@@ -77,6 +87,7 @@ async function scan(folder: string, config: Config) {
           entry = { size, mtime, file: await hashOf(path), seconds: tags.seconds, ...credit };
         }
         seen[path] = entry;
+        present.add(entry.file);
         if (entry.seconds > LONG_SECONDS) left.push(`${path}: álbum ou obra longa`);
         else songs.push({ ...entry, path });
       } catch (error) {
@@ -87,7 +98,7 @@ async function scan(folder: string, config: Config) {
   };
   await Promise.all(Array.from({ length: PARALLEL }, work));
   await save({ ...config, folder, seen });
-  return { songs, left };
+  return { songs, left, present: [...present] };
 }
 
 async function call<T>(config: Config, path: string, body: string | Buffer, type: string): Promise<T> {
@@ -110,6 +121,7 @@ async function main() {
   // O ffmpeg.exe pode estar ao lado do programa.
   process.env.PATH = `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}`;
   const args = process.argv.slice(2);
+  if (args.includes("--desagendar")) return unschedule();
   const config = await load();
   config.api = process.env.RADIO_AGENT_API ?? config.api;
   // Perguntado, e não passado como argumento, para não ficar no histórico do terminal.
@@ -118,16 +130,24 @@ async function main() {
   if (!(config.token && folder)) throw new Error("Preciso do token e da pasta.");
 
   console.log(`Lendo ${resolve(folder)}…`);
-  const { songs, left } = await scan(resolve(folder), config);
-  const plan = await call<{ send: string[]; skipped: Record<"repeated" | "pending" | "blocked", number> }>(
-    config, "/plan", JSON.stringify({ songs: songs.map(({ file, title, artist }) => ({ file, title, artist })) }), "application/json",
+  const { songs, left, present } = await scan(resolve(folder), config);
+  const plan = await call<{ send: string[]; skipped: Record<"repeated" | "pending" | "blocked" | "removed", number> }>(
+    config,
+    "/plan",
+    JSON.stringify({ folder: basename(resolve(folder)), present, songs: songs.map(({ file, title, artist }) => ({ file, title, artist })) }),
+    "application/json",
   );
-  const { repeated, pending, blocked } = plan.skipped;
-  console.log(`\n${songs.length} músicas lidas: ${plan.send.length} para enviar, ${repeated} já na rádio ou repetidas, ${pending} de artista ainda sem escolha, ${blocked} bloqueadas.`);
+  const { repeated, pending, blocked, removed = 0 } = plan.skipped;
+  console.log(`\n${songs.length} músicas lidas: ${plan.send.length} para enviar, ${repeated} já na rádio ou repetidas, ${pending} de artista ainda sem escolha, ${blocked} bloqueadas, ${removed} removidas por você.`);
   if (left.length) console.log(`\nDe fora (${left.length}):\n  ${left.slice(0, 30).join("\n  ")}`);
 
   const byFile = new Map(songs.map((song) => [song.file, song]));
   const queue = plan.send.flatMap((file) => byFile.get(file) ?? []);
+  if (args.includes("--agendar")) {
+    // O token já foi aceito pela API: a tarefa roda sem perguntar nada.
+    await save({ ...(await load()), token: config.token, api: config.api });
+    return schedule(resolve(folder), __filename);
+  }
   if (!args.includes("--enviar")) {
     if (queue.length) console.log(`\nSeriam enviadas:\n  ${queue.map(({ artist, title }) => `${artist}: ${title}`).join("\n  ")}`);
     console.log("\nSimulação: nada foi enviado. Para enviar, rode de novo com --enviar.");

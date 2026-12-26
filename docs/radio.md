@@ -44,21 +44,31 @@ Bucket `radio`: `catalog.json` (no ar ou não, a lista, as escolhas de artista e
 
 ## Agente da pasta
 
-Envia da pasta do seu computador só o que foi liberado em `/owner/radio` → Pasta do computador (dá para marcar vários artistas de uma vez). Nunca remove nada.
+Envia da pasta do seu computador só o que foi liberado em `/owner/radio` → Pasta do computador (dá para marcar vários artistas de uma vez). Nunca remove nada sozinho.
 
 ```
 bun run radio:agent "D:/Música"            # simulação: mostra o que faria
 bun run radio:agent "D:/Música" --enviar
+bun run radio:agent "D:/Música" --agendar     # envia agora e repete de hora em hora (Windows)
+bun run radio:agent --desagendar
 ```
+
+`--agendar` cria a tarefa `RadioAgente` no Agendador do Windows, sem janela; a última saída fica em `~/.radio-agente.log`.
 
 Crie o token no admin; o agente pergunta por ele na primeira vez e guarda em `~/.radio-agente.json` (ou use `RADIO_AGENT_TOKEN`). `RADIO_AGENT_API` aponta para outra API. Precisa do `ffmpeg`. `bun run radio:agent:build` gera um executável em `dist/`, que roda sem o Bun (o `ffmpeg` pode ficar ao lado dele).
 
 - **O que sobe:** artista liberado, ou que já toca na rádio e não foi bloqueado. Artista novo fica "sem escolha" e não sobe.
 - **Sem duplicar:** compara o hash do arquivo e título + artista principal, sem acentos, "feat." ou "remaster". Versão ao vivo é outra música.
+- **Sumiu da pasta:** a música continua na rádio e aparece no admin para o dono tirar ou manter. Tirada assim, volta se o arquivo voltar.
+- **Removida no admin:** não sobe de novo (lista `removed` em `catalog.json`), até o dono usar "Permitir de novo" ou enviar pelo painel.
 - **De fora:** arquivo com mais de 15 minutos, sem artista (nas tags ou como "Artista - Título"), ou ainda sendo copiado.
 - O corte é feito no computador; a API recebe só o trecho, confere o formato (`src/utils/broadcastMp3.ts`) e reaplica as regras.
-- Só o hash do token fica guardado (`catalog.json`); a lista de artistas da última leitura, em `library.json`.
-- Ainda não faz: remover ou renomear junto com a pasta, separar álbum em um arquivo, movimentos de obras, capas e identificação por som (issue 52).
+- Só o hash do token fica guardado (`catalog.json`); os artistas e os hashes da última leitura, em `library.json`.
+- Ainda não faz: renomear junto com a pasta, separar álbum em um arquivo, movimentos de obras, capas e identificação por som (issue 52).
+
+## Consumo
+
+A aba Músicas mostra o espaço dos trechos e o áudio transmitido (agora, hoje e no mês). A contagem é só da rádio e fica em `usage.json`, gravada a cada minuto; um reinício perde no máximo o último.
 
 ## Carga em lote
 

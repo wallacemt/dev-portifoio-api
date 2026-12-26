@@ -86,6 +86,7 @@ export class RadioStation {
   private pumping = false;
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly cursors = new Map<Listener, number>();
+  private sent = 0;
   private readonly load: (id: string) => Promise<Buffer>;
   private readonly clock: () => number;
   private readonly announcer: Announcer | undefined;
@@ -102,6 +103,13 @@ export class RadioStation {
 
   get audience() {
     return this.cursors.size;
+  }
+
+  /** Bytes transmitidos desde a última chamada. */
+  takeSent() {
+    const { sent } = this;
+    this.sent = 0;
+    return sent;
   }
 
   /** Devolve à estação o que ela tocou antes de reiniciar. */
@@ -192,6 +200,7 @@ export class RadioStation {
         if (!this.cursors.has(listener)) continue;
         this.cursors.set(listener, at);
         if (chunk.length > 0) listener.write(chunk);
+        this.sent += chunk.length;
       }
     } finally {
       this.pumping = false;

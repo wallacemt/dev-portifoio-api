@@ -43,7 +43,7 @@ describe("o que o agente envia", () => {
     ];
     const { send, skipped } = planSongs(catalog, songs);
     expect(send).toEqual([2, 3, 4, 5, 6, 7, 8].map(hash));
-    expect(skipped).toEqual({ repeated: 2, pending: 1, blocked: 1 });
+    expect(skipped).toEqual({ repeated: 2, pending: 1, blocked: 1, removed: 0 });
     expect(artistsIn(songs).djavan).toEqual({ name: "Djavan", songs: 5 });
   });
 
@@ -84,5 +84,40 @@ describe("token e envio do agente", () => {
     await service.revokeAgentToken();
     expect(await service.isAgent(token)).toBe(false);
     expect(audio).toHaveLength(1);
+  });
+});
+
+describe("sincronização da pasta", () => {
+  it("removida não volta, sumida espera a decisão do dono", async () => {
+    let catalog: RadioCatalog = { onAir: false, tracks: [track("Brasa", "Rachel Reis"), track("Maresia", "Rachel Reis")] };
+    let library: unknown = null;
+    const deleted: string[] = [];
+    const service = new RadioService({
+      readCatalog: async () => structuredClone(catalog),
+      writeCatalog: async (next) => void (catalog = next),
+      deleteAudio: async (id) => void deleted.push(id),
+      readLibrary: async () => library,
+      writeLibrary: async (next) => void (library = next),
+    } as Partial<typeof radioStore> as unknown as typeof radioStore);
+    const songs = [song(1, "Rachel Reis", "Brasa"), song(2, "Rachel Reis", "Maresia")];
+
+    await service.plan({ songs, present: songs.map(({ file }) => file) });
+    expect((await service.sync()).missing).toEqual([]);
+    // O arquivo de "Brasa" sai da pasta: nada é apagado sozinho.
+    await service.plan({ songs: songs.slice(1), present: [hash(2)] });
+    expect((await service.sync()).missing.map(({ title }) => title)).toEqual(["Brasa"]);
+    expect(catalog.tracks).toHaveLength(2);
+    await service.resolveMissing({ ids: ["Maresia"], action: "remove" });
+    expect(catalog.tracks).toHaveLength(2);
+    await service.resolveMissing({ ids: ["Brasa"], action: "keep" });
+    expect((await service.sync()).missing).toEqual([]);
+    expect(catalog.tracks).toHaveLength(2);
+
+    await service.remove("Maresia");
+    expect(await service.plan({ songs, present: [hash(2)] })).toMatchObject({ send: [], skipped: { removed: 1, repeated: 1 } });
+    const [gone] = (await service.sync()).removed;
+    await service.restore({ keys: [gone?.key] });
+    expect((await service.plan({ songs, present: [hash(2)] })).send).toEqual([hash(2)]);
+    expect(deleted).toEqual(["Maresia"]);
   });
 });

@@ -101,6 +101,8 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Radio DELETE /tracks/:id/delete": DELETION,
   "Radio GET /sync": skip("Escolha de artistas do agente fica no painel admin"),
   "Radio PUT /sync/rules": skip("O que vai ao ar é escolha do dono, no painel"),
+  "Radio PUT /sync/missing": skip("Remover o que sumiu da pasta é decisão do dono"),
+  "Radio PUT /sync/removed": skip("O que vai ao ar é escolha do dono, no painel"),
   "Radio POST /sync/token": skip("Credencial do agente: só no painel"),
   "Radio DELETE /sync/token": skip("Credencial do agente: só no painel"),
 

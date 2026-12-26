@@ -20,14 +20,14 @@ paths:
       tags: [Radio]
       summary: Músicas, ouvintes e o que está no ar
       responses:
-        '200': { description: "`{ onAir, listeners, now, tracks }`" }
+        '200': { description: "`{ onAir, listeners, now, tracks, missing, usage: { storedBytes, todayBytes, monthBytes, nowBytesPerSecond } }`" }
         '503': { description: Armazém não configurado }
   /radio/private/sync:
     get:
       tags: [Radio]
       summary: Artistas da pasta e do ar e token do agente
       responses:
-        '200': { description: "`{ scannedAt, token, artists: [{ name, inFolder, onRadio, status }] }`" }
+        '200': { description: "`{ scannedAt, folder, token, artists: [{ name, inFolder, onRadio, status }], missing, removed }`" }
   /radio/private/sync/rules:
     put:
       tags: [Radio]
@@ -39,6 +39,28 @@ paths:
             schema: { type: object, required: [artists], properties: { artists: { type: array, items: { type: object, required: [name, allowed], properties: { name: { type: string }, allowed: { type: boolean } } } } } }
       responses:
         '200': { description: Salvas }
+  /radio/private/sync/missing:
+    put:
+      tags: [Radio]
+      summary: Decide sobre o que veio da pasta e sumiu dela
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ids, action], properties: { ids: { type: array, items: { type: string } }, action: { type: string, enum: [remove, keep] } } }
+      responses:
+        '200': { description: Resolvidas }
+  /radio/private/sync/removed:
+    put:
+      tags: [Radio]
+      summary: Permite ao agente enviar de novo músicas removidas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [keys], properties: { keys: { type: array, items: { type: string } } } }
+      responses:
+        '200': { description: Liberadas }
   /radio/private/sync/token:
     post:
       tags: [Radio]
@@ -61,7 +83,7 @@ paths:
           application/json:
             schema: { type: object, required: [songs], properties: { songs: { type: array, items: { type: object, properties: { file: { type: string, description: SHA-1 do arquivo }, title: { type: string }, artist: { type: string } } } } } }
       responses:
-        '200': { description: "`{ send: [file], skipped: { repeated, pending, blocked } }`" }
+        '200': { description: "`{ send: [file], skipped: { repeated, pending, blocked, removed } }`" }
         '401': { description: Token inválido }
   /radio/agent/tracks:
     post:

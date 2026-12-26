@@ -32,6 +32,8 @@ export class RadioController {
     this.routerPrivate.use(AuthPolice);
     this.routerPrivate.get("/sync", this.sync.bind(this));
     this.routerPrivate.put("/sync/rules", this.setRules.bind(this));
+    this.routerPrivate.put("/sync/missing", this.resolveMissing.bind(this));
+    this.routerPrivate.put("/sync/removed", this.restore.bind(this));
     this.routerPrivate.post("/sync/token", this.createToken.bind(this));
     this.routerPrivate.delete("/sync/token", this.revokeToken.bind(this));
     this.routerPrivate.get("/", this.findAll.bind(this));
@@ -91,6 +93,24 @@ export class RadioController {
     try {
       await radioService.setRules(req.body);
       res.status(200).json({ message: "Escolhas salvas" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async resolveMissing(req: Request, res: Response) {
+    try {
+      await radioService.resolveMissing(req.body);
+      res.status(200).json({ message: "Pendências resolvidas" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async restore(req: Request, res: Response) {
+    try {
+      await radioService.restore(req.body);
+      res.status(200).json({ message: "Liberadas para envio" });
     } catch (error) {
       errorFilter(error, res);
     }

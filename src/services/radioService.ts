@@ -7,9 +7,9 @@ import { devDebugger } from "../utils/devDebugger";
 import { Exception } from "../utils/exception";
 import { isBroadcastMp3 } from "../utils/broadcastMp3";
 import { artistKey, songKey } from "../utils/songKey";
-import { radioAgentTrackSchema, radioOnAirSchema, radioPlanSchema, radioRulesSchema, radioTrackSchema, radioUploadSchema } from "../validations/radioValidation";
+import { radioAgentTrackSchema, radioMissingSchema, radioOnAirSchema, radioPlanSchema, radioRestoreSchema, radioRulesSchema, radioTrackSchema, radioUploadSchema } from "../validations/radioValidation";
 import { Announcer } from "./announcer";
-import { artistsIn, planSongs, statusOf } from "./radioRules";
+import { artistsIn, linkFiles, missingFrom, planSongs, statusOf } from "./radioRules";
 import { type Listener, RadioStation } from "./radioStation";
 import { isRadioConfigured, type RadioCatalog, radioStore } from "./radioStore";
 import { BYTES_PER_SECOND, cutTrack } from "./trackCutter";
@@ -17,6 +17,9 @@ import { BYTES_PER_SECOND, cutTrack } from "./trackCutter";
 /** O processo abre até 1024 conexões na VPS; o resto fica para os outros pedidos. */
 const MAX_LISTENERS = 500;
 const MAX_PER_ADDRESS = 5;
+const FLUSH_MS = 60_000;
+const USAGE_DAYS = 90;
+const dayOf = (at: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bahia" }).format(at);
 
 const hashOf = (token: string) => createHash("sha256").update(token).digest();
 
@@ -74,7 +77,41 @@ export class RadioService {
       listeners: this.station.audience,
       now: this.station.now(),
       tracks: tracks.map(({ bytes, ...track }) => ({ ...track, seconds: Math.round(bytes / BYTES_PER_SECOND) })),
+      /** Quantas esperam decisão na aba da pasta. */
+      missing: missingFrom(await this.current(), (await this.store.readLibrary?.())?.present).length,
+      usage: await this.usage(tracks),
     };
+  }
+
+  /** Espaço ocupado pelos trechos e o que foi transmitido aos ouvintes (não conta o resto do site). */
+  private async usage(tracks: RadioCatalog["tracks"]) {
+    await this.flushUsage();
+    const days = (await this.store.readUsage?.()) ?? {};
+    const today = dayOf(Date.now());
+    return {
+      storedBytes: tracks.reduce((total, { bytes }) => total + bytes, 0),
+      todayBytes: days[today] ?? 0,
+      monthBytes: Object.entries(days).reduce((total, [day, bytes]) => (day.startsWith(today.slice(0, 7)) ? total + bytes : total), 0),
+      nowBytesPerSecond: this.station.audience * BYTES_PER_SECOND,
+    };
+  }
+
+  private flushing: Promise<void> = Promise.resolve();
+  /** Soma ao dia de hoje o que saiu desde a última vez. Um reinício perde no máximo um minuto. */
+  flushUsage(): Promise<void> {
+    this.flushing = this.flushing.then(async () => {
+      const sent = this.station.takeSent();
+      if (!(sent && this.store.readUsage)) return;
+      try {
+        const days = await this.store.readUsage();
+        const today = dayOf(Date.now());
+        days[today] = (days[today] ?? 0) + sent;
+        await this.store.writeUsage(Object.fromEntries(Object.entries(days).sort().slice(-USAGE_DAYS)));
+      } catch {
+        devDebugger("Não foi possível guardar o consumo da rádio", undefined, "warn");
+      }
+    });
+    return this.flushing;
   }
 
   async setOnAir(data: unknown) {
@@ -102,7 +139,9 @@ export class RadioService {
       try {
         await this.change((catalog) => {
           repeated(catalog);
-          return { ...catalog, tracks: [track, ...catalog.tracks] };
+          // Enviar pelo painel o que tinha sido removido desfaz a remoção.
+          const removed = (catalog.removed ?? []).filter(({ key }) => key !== songKey(credit));
+          return { ...catalog, removed, tracks: [track, ...catalog.tracks] };
         });
       } catch (error) {
         await this.store.deleteAudio(id);
@@ -126,12 +165,37 @@ export class RadioService {
     // Primeiro sai da lista: uma falha depois disso só deixa um arquivo sem uso.
     await this.change((catalog) => {
       this.find(catalog, id);
-      return { ...catalog, tracks: catalog.tracks.filter((track) => track.id !== id) };
+      const gone = catalog.tracks.find((track) => track.id === id) as RadioCatalog["tracks"][number];
+      const entry = { key: songKey(gone), title: gone.title, artist: gone.artist, file: gone.file, removedAt: new Date().toISOString() };
+      const removed = [entry, ...(catalog.removed ?? []).filter(({ key }) => key !== entry.key)];
+      return { ...catalog, removed, tracks: catalog.tracks.filter((track) => track.id !== id) };
     });
     await this.store.deleteAudio(id);
   }
 
-  /** O que o admin precisa para decidir: artistas da pasta e do ar, limite e token. */
+  /** O que sumiu da pasta: tirar da rádio (volta se o arquivo voltar) ou manter e não perguntar mais. */
+  async resolveMissing(data: unknown) {
+    const { ids, action } = parse(radioMissingSchema, data);
+    const picked = new Set(ids);
+    const gone: string[] = [];
+    await this.change((catalog) => {
+      const missing = new Set(missingFrom(catalog, this.present).map(({ id }) => id).filter((id) => picked.has(id)));
+      if (action === "keep") return { ...catalog, tracks: catalog.tracks.map((track) => (missing.has(track.id) ? { ...track, file: undefined } : track)) };
+      gone.push(...missing);
+      return { ...catalog, tracks: catalog.tracks.filter(({ id }) => !missing.has(id)) };
+    }, async () => {
+      this.present = (await this.store.readLibrary())?.present;
+    });
+    for (const id of gone) await this.store.deleteAudio(id);
+  }
+
+  /** Deixa o agente mandar de novo o que tinha sido removido. */
+  async restore(data: unknown) {
+    const { keys } = parse(radioRestoreSchema, data);
+    await this.change((catalog) => ({ ...catalog, removed: (catalog.removed ?? []).filter(({ key }) => !keys.includes(key)) }));
+  }
+
+  /** O que o admin precisa para decidir: artistas, o que sumiu da pasta, o que foi removido e o token. */
   async sync() {
     await this.writing;
     const catalog = await this.current();
@@ -141,6 +205,9 @@ export class RadioService {
     const keys = new Set([...Object.keys(library?.artists ?? {}), ...Object.keys(onRadio), ...decided.map(([key]) => key)]);
     return {
       scannedAt: library?.scannedAt ?? null,
+      folder: library?.folder ?? null,
+      missing: missingFrom(catalog, library?.present).map(({ id, title, artist }) => ({ id, title, artist })),
+      removed: (catalog.removed ?? []).map(({ key, title, artist }) => ({ key, title, artist })),
       token: catalog.agent ? { createdAt: catalog.agent.createdAt, usedAt: catalog.agent.usedAt ?? null } : null,
       artists: [...keys]
         .map((key) => ({
@@ -180,9 +247,12 @@ export class RadioService {
 
   /** Recebe a lista da pasta e responde o que enviar. Guarda os artistas para o admin decidir. */
   async plan(data: unknown) {
-    const { songs } = parse(radioPlanSchema, data);
-    await this.store.writeLibrary({ scannedAt: new Date().toISOString(), artists: artistsIn(songs) });
-    await this.change((catalog) => (catalog.agent ? { ...catalog, agent: { ...catalog.agent, usedAt: new Date().toISOString() } } : catalog));
+    const { songs, folder, present } = parse(radioPlanSchema, data);
+    await this.store.writeLibrary({ scannedAt: new Date().toISOString(), artists: artistsIn(songs), folder, present });
+    await this.change((catalog) => {
+      const linked = linkFiles(catalog, songs, new Set(present));
+      return linked.agent ? { ...linked, agent: { ...linked.agent, usedAt: new Date().toISOString() } } : linked;
+    });
     return planSongs(await this.current(), songs);
   }
 
@@ -192,7 +262,9 @@ export class RadioService {
     if (!isBroadcastMp3(audio)) throw new Exception("O trecho não está no formato da transmissão", 400);
     const check = (catalog: RadioCatalog) => {
       const { send, skipped } = planSongs(catalog, [{ file, ...credit }]);
-      if (!send.length) throw new Exception(skipped.repeated ? "Essa música já está na rádio" : "Artista não liberado", 409);
+      if (send.length) return;
+      const why = skipped.repeated ? "Essa música já está na rádio" : skipped.removed ? "Essa música foi removida da rádio" : "Artista não liberado";
+      throw new Exception(why, 409);
     };
     check(await this.current());
     const id = randomUUID();
@@ -223,6 +295,7 @@ export class RadioService {
       this.station.onPlayed = (recent) => {
         this.store.writeHistory?.(recent).catch(() => devDebugger("Não foi possível guardar o que a rádio tocou", undefined, "warn"));
       };
+      setInterval(() => void this.flushUsage(), FLUSH_MS).unref();
     })().catch(() => {
       this.recalled = undefined;
     });
@@ -248,8 +321,10 @@ export class RadioService {
   }
 
   /** Uma alteração por vez: a lista é um arquivo só. */
-  private change(edit: (catalog: RadioCatalog) => RadioCatalog): Promise<void> {
+  private present: string[] | undefined;
+  private change(edit: (catalog: RadioCatalog) => RadioCatalog, before?: () => Promise<void>): Promise<void> {
     const next = this.writing.then(async () => {
+      await before?.();
       const catalog = edit(await this.store.readCatalog());
       await this.store.writeCatalog(catalog);
       this.catalog = Promise.resolve(catalog);
