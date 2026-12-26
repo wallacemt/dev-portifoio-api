@@ -1,5 +1,4 @@
 import cors from "cors";
-import dotenv from "dotenv";
 import express, { type Application, type NextFunction, type Request, type Response } from "express";
 import swaggerUi from "swagger-ui-express";
 import { AnalyticsController } from "./controllers/analyticsController";
@@ -31,7 +30,6 @@ import { requestLogger } from "./middleware/requestLogger";
 import { devDebugger } from "./utils/devDebugger";
 import errorFilter from "./utils/isCustomError";
 
-dotenv.config();
 class App {
   app: Application;
   constructor() {

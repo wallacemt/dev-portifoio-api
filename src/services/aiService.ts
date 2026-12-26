@@ -570,10 +570,6 @@ ${jsonString}
     await TranslationCache.clearAll();
   }
 
-  static async getCacheStats() {
-    return await TranslationCache.stats();
-  }
-
   static usesOpenRouter(): boolean {
     return new URL(env.AI_BASE_URL).hostname === "openrouter.ai";
   }

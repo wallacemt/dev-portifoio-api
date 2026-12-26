@@ -59,18 +59,6 @@ export const TranslationCache = {
     cleanMemCache();
   },
 
-  async delete(key: string): Promise<void> {
-    const redis = getRedisClient();
-    if (redis) {
-      try {
-        await redis.del(`${REDIS_KEY_PREFIX}${key}`);
-      } catch (err) {
-        devDebugger(`Redis del error: ${(err as Error).message}`, undefined, "warn");
-      }
-    }
-    memCache.delete(key);
-  },
-
   async clearAll(): Promise<void> {
     const redis = getRedisClient();
     if (redis) {
@@ -82,19 +70,6 @@ export const TranslationCache = {
       }
     }
     memCache.clear();
-  },
-
-  async stats(): Promise<{ backend: "redis" | "memory"; size: number; ttlDays: number }> {
-    const redis = getRedisClient();
-    if (redis) {
-      try {
-        const keys = await redis.keys(`${REDIS_KEY_PREFIX}*`);
-        return { backend: "redis", size: keys.length, ttlDays: 30 };
-      } catch {
-        // fall through
-      }
-    }
-    return { backend: "memory", size: memCache.size, ttlDays: 1 };
   },
 };
 

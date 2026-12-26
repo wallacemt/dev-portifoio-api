@@ -7,7 +7,7 @@ API do portfólio (o site fica em outro repositório, `dev-portifolio`). Este gu
 - TypeScript, Express e Prisma com **MongoDB**.
 - **Bun** instala, roda e testa. O build (`tsc`) gera `dist/`, também executado com Bun.
 - Redis para cache e para o contador de cota da tradução.
-- Zod na validação (o README ainda cita Joi, que não é mais usado).
+- Zod na validação.
 - Biome (com `ultracite`) no lint e na formatação.
 
 ## Onde fica cada coisa
@@ -60,10 +60,10 @@ bun run worker
 
 ## Armadilhas
 
-- A variável do banco é `DATABASE_URL`. O README e o `.env.example` ainda citam `MONGODB_URI`, que o código não lê.
 - Sem `prisma generate`, a checagem de tipos e boa parte dos testes falham com erros que não parecem ter relação.
 - Os testes de `processPendingBatch` e `QuotaManager` falham sem Redis. Antes de culpar sua mudança, compare com a branch sem ela.
-- Há dois arquivos de lock: o Docker usa `bun.lock` e o lint do CI usa `package-lock.json`. Ao mudar dependências ou a versão, atualize os dois.
+- O único lockfile é o `bun.lock`. Mudou uma dependência? Rode `bun install` e inclua-o no commit, senão a imagem não monta.
+- A imagem só leva `dependencies`. Pacote usado em produção não pode ficar em `devDependencies`, e o Dockerfile apaga do Prisma os motores de outros bancos.
 - O lint não bloqueia o CI, e já existem avisos antigos. Rode nos arquivos que alterou e não aumente a lista.
 - O worker não inicia sem `REDIS_URL`: a cota diária é dividida com a API.
 - Trocar o token do Instagram por um de outra conta não basta: `instagramService.ts` fixa o id da conta. O @ pode mudar sem quebrar a leitura.
@@ -77,8 +77,7 @@ bun run worker
 
 ## Documentação
 
-- [Arquitetura da tradução](docs/blueprints/The-Blueprint-001.md) e [cota de IA](docs/quota_management.md)
+- [Arquitetura da tradução](docs/blueprints/The-Blueprint-001.md)
 - [Servidor MCP](docs/mcp.md)
 - [Rádio](docs/radio.md)
 - [Listas do admin](docs/owner-list-api.md)
-- [Analytics](docs/analytics_integration.md)

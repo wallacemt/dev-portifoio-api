@@ -5,7 +5,6 @@ import { UtilisService } from "../services/utilisService";
 import { YoutubeService } from "../services/youtubeService";
 import { getUiTexts } from "../i18n";
 import errorFilter from "../utils/isCustomError";
-import { QuotaManager } from "../utils/quotaManager";
 
 const UI_TEXT_CONTEXTS = ["landing", "videos", "hero", "experience", "interests", "footer", "reviews", "pages", "contact"] as const;
 
@@ -22,7 +21,6 @@ function isUiTextContext(value: unknown): value is (typeof UI_TEXT_CONTEXTS)[num
 export class UtilisController {
   routerPublic: Router;
   utilisService = new UtilisService();
-  translationService = new TranslationService();
   youtubeService = YoutubeService();
   instagramService = new InstagramService();
   constructor() {
@@ -33,9 +31,6 @@ export class UtilisController {
     this.routerPublic.get("/ui-texts", this.getUiTexts.bind(this));
     this.routerPublic.get("/navbar", this.getNavbarItens.bind(this));
     this.routerPublic.get("/languages", this.getlanguageOptions.bind(this));
-    this.routerPublic.get("/quota-status", this.getQuotaStatus.bind(this));
-    this.routerPublic.post("/clear-cache", this.clearCache.bind(this));
-    this.routerPublic.post("/test-translation", this.testTranslation.bind(this));
     this.routerPublic.get("/ai-models", this.aiModels.bind(this));
     this.routerPublic.get("/youtube-videos", this.getYoutubeVideos.bind(this));
     this.routerPublic.get("/drawings", this.getDrawings.bind(this));
@@ -67,78 +62,6 @@ export class UtilisController {
     try {
       const languages = this.utilisService.getLeguageApiReferenceUrl();
       res.status(200).json(languages);
-    } catch (error) {
-      errorFilter(error, res);
-    }
-  }
-
-  async getQuotaStatus(_req: Request, res: Response) {
-    try {
-      const [quotaStatus, cacheStats] = await Promise.all([
-        QuotaManager.getQuotaStatus(),
-        TranslationService.getCacheStats(),
-      ]);
-      res.status(200).json({
-        success: true,
-        data: { quota: quotaStatus, cache: cacheStats, timestamp: new Date().toISOString() },
-      });
-    } catch (error) {
-      errorFilter(error, res);
-    }
-  }
-
-  async clearCache(_req: Request, res: Response) {
-    try {
-      await QuotaManager.clearMetrics();
-      res.status(200).json({ success: true, message: "Cache e métricas de quota limpos com sucesso" });
-    } catch (error) {
-      errorFilter(error, res);
-    }
-  }
-
-  async testTranslation(req: Request, res: Response): Promise<void> {
-    try {
-      const { text, targetLanguage = "en", sourceLanguage = "pt", testChunking = false } = req.body;
-
-      if (!text) {
-        res.status(400).json({ success: false, message: "Texto é obrigatório" });
-        return;
-      }
-
-      let testObject: object;
-      if (testChunking) {
-        testObject = {
-          title: text,
-          descriptions: Array.from({ length: 10 }, (_, i) => `${text} - Descrição ${i + 1}`),
-          content: {
-            main: text,
-            secondary: Array.from({ length: 5 }, (_, i) => ({
-              title: `Seção ${i + 1}`,
-              content: `${text} - Conteúdo da seção ${i + 1}`,
-            })),
-          },
-        };
-      } else {
-        testObject = { message: text };
-      }
-
-      const startTime = Date.now();
-      const { result, succeeded } = await this.translationService.translateObject(testObject, targetLanguage, sourceLanguage);
-
-      res.status(200).json({
-        success: true,
-        data: {
-          original: testObject,
-          translated: result,
-          succeeded,
-          performance: {
-            duration: `${Date.now() - startTime}ms`,
-            chunked: testChunking,
-            estimatedTokens: TranslationService.estimateTokens(JSON.stringify(testObject)),
-          },
-          quotaStatus: await QuotaManager.getQuotaStatus(),
-        },
-      });
     } catch (error) {
       errorFilter(error, res);
     }
