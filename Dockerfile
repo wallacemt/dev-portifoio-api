@@ -28,6 +28,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/dist ./dist
 COPY src/docs ./src/docs
+# Falas do locutor da rádio.
+COPY assets ./assets
 
 ENV NODE_ENV=production \
     PORT=8081

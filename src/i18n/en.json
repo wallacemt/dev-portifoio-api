@@ -182,6 +182,7 @@
       "tuning": "Tuning in",
       "offAir": "Radio off air",
       "liveHint": "Live from Salvador: everyone hears the same song",
+      "listening": "Listening now: {count}",
       "closePlayer": "Hide the player",
       "showPlayer": "Show the player",
       "playerOptions": "Volume and tracks",

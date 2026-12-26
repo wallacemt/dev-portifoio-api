@@ -73,6 +73,7 @@ describe("transmissão", () => {
     await station.pump();
     expect(early.heard().length).toBe(37 * BYTES_PER_SECOND);
     expect(late.heard().length).toBe(25 * BYTES_PER_SECOND);
+    expect(station.now()).toMatchObject({ listeners: 2 });
     expect(early.heard().subarray(-late.heard().length).equals(late.heard())).toBe(true);
     expect(new Set(early.heard()).size).toBe(2);
     station.leave(early.listener);

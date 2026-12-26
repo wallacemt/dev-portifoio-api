@@ -182,6 +182,7 @@
       "tuning": "正在调台",
       "offAir": "电台未播出",
       "liveHint": "萨尔瓦多直播：所有人都在听同一首歌",
+      "listening": "正在收听：{count} 人",
       "closePlayer": "隐藏播放器",
       "showPlayer": "显示播放器",
       "playerOptions": "音量与曲目",

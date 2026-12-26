@@ -182,6 +182,7 @@
       "tuning": "Sintonizando",
       "offAir": "Radio fuera del aire",
       "liveHint": "En vivo desde Salvador: todos escuchan la misma canción",
+      "listening": "Escuchando ahora: {count}",
       "closePlayer": "Ocultar el reproductor",
       "showPlayer": "Mostrar el reproductor",
       "playerOptions": "Volumen y canciones",

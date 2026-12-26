@@ -6,7 +6,7 @@ paths:
       description: Desconta os segundos de folga da transmissão, então a troca de nome acompanha o som.
       security: []
       responses:
-        '200': { description: "`{ onAir: false }` ou `{ onAir, track: { id, title, artist }, elapsed, endsIn, played }`" }
+        '200': { description: "`{ onAir: false }` ou `{ onAir, listeners, track: { id, title, artist }, talking, elapsed, endsIn, played }`; com `talking`, quem fala é o locutor" }
   /radio/stream:
     get:
       tags: [Radio]
