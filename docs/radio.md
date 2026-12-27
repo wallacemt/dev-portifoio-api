@@ -5,7 +5,8 @@ A API transmite uma programação só: quem liga o som do site entra na música 
 | Peça | Arquivo |
 |---|---|
 | Transmissão e programação | `src/services/radioStation.ts` |
-| Locutor: o que dizer e quando | `src/services/announcer.ts`, áudios em `assets/announcer/` |
+| Locutor: o que dizer e quando | `src/services/announcer.ts` |
+| Falas: banco, armazém e importação | `src/services/announcerService.ts` |
 | Regras do admin e limite de ouvintes | `src/services/radioService.ts` |
 | Corte, volume e conversão (ffmpeg) | `src/services/trackCutter.ts` |
 | Armazém de objetos (S3) | `src/services/radioStore.ts` |
@@ -28,20 +29,23 @@ O Byte fala entre uma música e outra, em um intervalo sorteado de 8 a 14 minuto
 
 - **Hora certa:** pelo menos 25 minutos entre uma e outra. É montada na hora com bipes, abertura, hora e minuto, no fuso de Salvador, já contando os 5 segundos de folga e a duração da abertura.
 - **Outras falas:** sorteadas entre as que combinam com o horário e o dia (`LINES`), sem repetir as 12 últimas.
-- Sem a pasta de áudios, a rádio toca só músicas.
-- **Idiomas:** `/radio/stream?lang=en` recebe as falas em inglês, de `assets/announcer/en/`, com os mesmos nomes; a música e o instante são os mesmos para todos. A fala mais curta é completada com silêncio. Sem a gravação em inglês, vai a em português. O site pede `pt` para quem lê em português e `en` para os demais. Texto das falas: `docs/radio-falas-en.md`.
+- Sem nenhuma gravação, a rádio toca só músicas.
+- **Idiomas:** `/radio/stream?lang=en` recebe as falas em inglês, de `assets/announcer/en/`, com os mesmos nomes; a música e o instante são os mesmos para todos. A fala mais curta é completada com silêncio. Sem a gravação em inglês, vai a em português. O site pede `pt` para quem lê em português e `en` para os demais. Texto original das falas: `docs/radio-falas-en.md`.
 
-**Fala nova:** gere no ElevenLabs com a voz "Byte" (modelo `eleven_v4`, começando com `[strong Bahian accent from Salvador, Brazilian radio host]`). Se gerar várias de uma vez, separe-as com `[long pause]` e corte nos silêncios. Converta para o formato da transmissão, ajustando o ganho para cerca de -17 LUFS:
+### Gerenciar as falas
 
-```
-ffmpeg -i fala.mp3 -af "highpass=f=80,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=140,volume=6dB,alimiter=limit=0.84:level=false,adelay=350:all=1,apad=pad_dur=0.6" -map_metadata -1 -ar 44100 -ac 2 -c:a libmp3lame -b:a 128k -reservoir 0 -write_xing 0 -id3v2_version 0 assets/announcer/nome-da-fala.mp3
-```
+Em `/owner/radio` → Falas do Byte. Os dados ficam na coleção `announcerClip` e os áudios no armazém, em `announcer/`. A mudança vale na próxima fala, sem publicar.
 
-Depois inclua o nome em `LINES`. O teste recusa arquivo faltando, sobrando ou em outro formato.
+- Na primeira execução com a coleção vazia, as gravações de `assets/announcer/` são importadas sem reconverter; os textos vêm de `src/services/announcerSeed.ts`. Se o banco ou o armazém falharem, o locutor usa as do repositório.
+- O áudio enviado (até 30 s) é convertido por `cutVoice`: formato da transmissão, -17 LUFS e um respiro antes e depois.
+- Sem áudio em português, a fala não vai ao ar; sem o em inglês, vai a em português.
+- Bipes, horas e minutos montam a hora certa: podem ser trocados, não excluídos.
+- Editar o texto não muda a voz. Para gerar no ElevenLabs, use a voz "Byte" (modelo `eleven_v4`, começando com `[strong Bahian accent from Salvador, Brazilian radio host]`) e envie o arquivo pelo painel.
+- `assets/announcer/` continua sendo a reserva: mudar um arquivo ali não altera o que já foi importado.
 
 ## Armazém
 
-Bucket `radio`: `catalog.json` (no ar ou não, a lista, as escolhas de artista e o hash do token), `history.json`, `library.json` e `tracks/<id>.mp3`. Variáveis `RADIO_S3_*` no `.env.example`. Sem elas, `/radio/now` responde fora do ar e o admin responde 503.
+Bucket `radio`: `catalog.json` (no ar ou não, a lista, as escolhas de artista e o hash do token), `history.json`, `library.json`, `tracks/<id>.mp3` e `announcer/*.mp3`. Variáveis `RADIO_S3_*` no `.env.example`. Sem elas, `/radio/now` responde fora do ar e o admin responde 503.
 
 ## Agente da pasta
 
@@ -81,4 +85,4 @@ bun run radio:import lista.json
 
 ## Testes
 
-`bun test ./src/services/radio.test.ts ./src/services/radioRules.test.ts ./src/services/announcer.test.ts ./src/agent`, com relógio e armazém de mentira.
+`bun test ./src/services/radio.test.ts ./src/services/radioRules.test.ts ./src/services/announcer.test.ts ./src/services/announcerService.test.ts ./src/agent`, com relógio e armazém de mentira.

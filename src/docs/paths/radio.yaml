@@ -27,6 +27,62 @@ paths:
       responses:
         '200': { description: "`{ onAir, listeners, now, tracks, missing, usage: { storedBytes, todayBytes, monthBytes, nowBytesPerSecond } }`" }
         '503': { description: Armazém não configurado }
+  /radio/private/announcer:
+    get:
+      tags: [Radio]
+      summary: Falas do locutor
+      responses:
+        '200': { description: "`[{ id, kind, when, textPt, textEn, hasPt, hasEn }]`; na primeira vez importa as gravações da API" }
+        '503': { description: Armazém não configurado }
+  /radio/private/announcer/create:
+    post:
+      tags: [Radio]
+      summary: Cria uma fala (o áudio vai depois)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [kind, textPt, textEn, when], properties: { kind: { type: string, enum: [line, opening, closing] }, textPt: { type: string }, textEn: { type: string }, when: { type: string, enum: [always, daytime, early, morning, afternoon, night, dawn, friday, sunday] } } }
+      responses:
+        '201': { description: "`{ id }`" }
+  /radio/private/announcer/{id}/update:
+    put:
+      tags: [Radio]
+      summary: Edita os textos e o momento da fala
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [textPt, textEn, when], properties: { textPt: { type: string }, textEn: { type: string }, when: { type: string } } }
+      responses:
+        '200': { description: Atualizada }
+  /radio/private/announcer/{id}/audio/{voice}:
+    put:
+      tags: [Radio]
+      summary: Envia o áudio de um idioma (até 30 s; a API converte para o formato da transmissão)
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }, { in: path, name: voice, required: true, schema: { type: string, enum: [pt, en] } }]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '200': { description: Salvo }
+    get:
+      tags: [Radio]
+      summary: Áudio guardado da fala
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }, { in: path, name: voice, required: true, schema: { type: string, enum: [pt, en] } }]
+      responses:
+        '200': { description: MP3, content: { audio/mpeg: { schema: { type: string, format: binary } } } }
+        '404': { description: Sem áudio nesse idioma }
+  /radio/private/announcer/{id}/delete:
+    delete:
+      tags: [Radio]
+      summary: Exclui uma fala (as da hora certa só podem ser trocadas)
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Excluída }
   /radio/private/sync:
     get:
       tags: [Radio]

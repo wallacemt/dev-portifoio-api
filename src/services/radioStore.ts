@@ -60,7 +60,7 @@ function store(): S3Client {
   return client;
 }
 
-/** Músicas da rádio: os trechos e a lista moram juntos no armazém de objetos, sem coleção no banco. */
+/** Músicas da rádio: os trechos e a lista moram juntos no armazém de objetos. Das falas, só o áudio; os dados ficam no banco. */
 export const radioStore = {
   async readCatalog(): Promise<RadioCatalog> {
     const file = store().file(CATALOG);
@@ -98,5 +98,15 @@ export const radioStore = {
   },
   async deleteAudio(id: string): Promise<void> {
     await store().delete(audioKey(id));
+  },
+  /** Falas do locutor: a chave inteira fica no banco. */
+  async readClip(key: string): Promise<Buffer> {
+    return Buffer.from(await store().file(key).arrayBuffer());
+  },
+  async writeClip(key: string, audio: Buffer): Promise<void> {
+    await store().write(key, audio, { type: "audio/mpeg" });
+  },
+  async deleteClip(key: string): Promise<void> {
+    await store().delete(key);
   },
 };

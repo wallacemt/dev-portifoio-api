@@ -24,40 +24,54 @@ const SUNDAY = 0;
 /** Os nomes das gravações de uma fala, em um idioma. */
 type Script = (at: number, voice: Voice) => string[];
 type Moment = { hour: number; minute: number; day: number };
-const always = () => true;
 const between = (from: number, to: number) => ({ hour }: Moment) => hour >= from && hour < to;
 
-/** Cada fala e quando ela faz sentido, no horário de Salvador. */
-export const LINES: Record<string, (moment: Moment) => boolean> = {
-  sintonizado: always,
-  "mar-na-janela": always,
-  "aqui-e-o-byte": always,
-  "ainda-ta-ai": always,
-  "nome-de-gato": always,
-  "aumente-o-volume": always,
-  "obrigado-pela-companhia": always,
-  "ao-vivo": always,
-  "ta-programando": always,
-  "erro-no-codigo": always,
-  "projetos-do-wallace": always,
-  "recado-no-mural": always,
-  "abra-a-janela": between(6, 18),
-  "sem-baratino": always,
-  "se-pique-nao": always,
-  "direto-do-estudio": always,
-  "bom-dia-barra": between(6, 12),
-  "bom-dia-cafe": between(5, 11),
-  "boa-tarde-salvador": between(12, 18),
-  "boa-tarde-pausa": between(12, 18),
-  "boa-noite": between(18, 24),
-  madrugada: between(0, 5),
-  sextou: ({ hour, day }) => day === FRIDAY && hour >= 12,
-  domingo: ({ hour, day }) => day === SUNDAY && hour >= 7 && hour < 20,
+/** Os momentos em que uma fala pode tocar, no horário de Salvador. */
+export const WHEN = {
+  always: () => true,
+  daytime: between(6, 18),
+  early: between(5, 11),
+  morning: between(6, 12),
+  afternoon: between(12, 18),
+  night: between(18, 24),
+  dawn: between(0, 5),
+  friday: ({ hour, day }: Moment) => day === FRIDAY && hour >= 12,
+  sunday: ({ hour, day }: Moment) => day === SUNDAY && hour >= 7 && hour < 20,
+} satisfies Record<string, (moment: Moment) => boolean>;
+export type When = keyof typeof WHEN;
+
+/** As falas que vêm com a API e quando cada uma faz sentido. */
+export const LINE_TIMES: Record<string, When> = {
+  sintonizado: "always",
+  "mar-na-janela": "always",
+  "aqui-e-o-byte": "always",
+  "ainda-ta-ai": "always",
+  "nome-de-gato": "always",
+  "aumente-o-volume": "always",
+  "obrigado-pela-companhia": "always",
+  "ao-vivo": "always",
+  "ta-programando": "always",
+  "erro-no-codigo": "always",
+  "projetos-do-wallace": "always",
+  "recado-no-mural": "always",
+  "abra-a-janela": "daytime",
+  "sem-baratino": "always",
+  "se-pique-nao": "always",
+  "direto-do-estudio": "always",
+  "bom-dia-barra": "morning",
+  "bom-dia-cafe": "early",
+  "boa-tarde-salvador": "afternoon",
+  "boa-tarde-pausa": "afternoon",
+  "boa-noite": "night",
+  madrugada: "dawn",
+  sextou: "friday",
+  domingo: "sunday",
 };
+export const LINES: Record<string, (moment: Moment) => boolean> = Object.fromEntries(Object.entries(LINE_TIMES).map(([name, when]) => [name, WHEN[when]]));
 /** A hora certa é montada: bipes, abertura, hora, minuto e, às vezes, uma despedida. */
-const PIPS = "bipes";
-const OPENINGS = ["hora-certa-1", "hora-certa-2", "hora-certa-3"];
-const CLOSINGS = ["volta-1", "volta-2", "volta-3"];
+export const PIPS = "bipes";
+export const OPENINGS = ["hora-certa-1", "hora-certa-2", "hora-certa-3"];
+export const CLOSINGS = ["volta-1", "volta-2", "volta-3"];
 const two = (value: number) => String(value).padStart(2, "0");
 export const hourClip = (hour: number) => `hora-${two(hour)}`;
 export const minuteClip = (minute: number) => `minuto-${two(minute)}`;
@@ -86,17 +100,31 @@ export function readClips(dir = clipsDir("pt")): Map<string, Buffer> {
   }
 }
 
+/** O que o locutor tem para dizer. Os nomes são os das gravações. */
+export interface Book {
+  lines: { name: string; when: When }[];
+  openings: string[];
+  closings: string[];
+  clips: (voice: Voice) => Map<string, Buffer>;
+}
+
 /** O Byte no microfone: escolhe o que dizer entre uma música e outra. */
 export class Announcer {
   private readonly clips = new Map<Voice, Map<string, Buffer>>();
   private readonly recent: string[] = [];
   private lastTimeCall = Number.NEGATIVE_INFINITY;
-  private readonly load: (voice: Voice) => Map<string, Buffer>;
+  private book: Book;
   private readonly random: () => number;
 
   constructor(load: (voice: Voice) => Map<string, Buffer> = (voice) => readClips(clipsDir(voice)), random = Math.random) {
-    this.load = load;
+    this.book = { lines: Object.entries(LINE_TIMES).map(([name, when]) => ({ name, when })), openings: OPENINGS, closings: CLOSINGS, clips: load };
     this.random = random;
+  }
+
+  /** Troca o repertório sem tirar a rádio do ar: vale a partir da próxima fala. */
+  use(book: Book) {
+    this.book = book;
+    this.clips.clear();
   }
 
   /** A próxima fala, para um ouvinte que vai escutá-la começar em `at`. Sem a gravação em inglês, vale a em português. */
@@ -117,7 +145,7 @@ export class Announcer {
   private clip(voice: Voice, name: string) {
     let clips = this.clips.get(voice);
     if (!clips) {
-      clips = this.load(voice);
+      clips = this.book.clips(voice);
       this.clips.set(voice, clips);
     }
     return clips.get(name);
@@ -130,8 +158,10 @@ export class Announcer {
   /** Sorteia uma vez só; os dois idiomas dizem a mesma coisa. */
   private timeCall(at: number): Script {
     this.lastTimeCall = at;
-    const start = [PIPS, this.pick(OPENINGS) as string];
-    const closing = this.random() < 0.5 ? [this.pick(CLOSINGS) as string] : [];
+    const opening = this.pick(this.book.openings);
+    const start = opening ? [PIPS, opening] : [PIPS];
+    const last = this.random() < 0.5 ? this.pick(this.book.closings) : undefined;
+    const closing = last ? [last] : [];
     return (spokenAt, voice) => {
       // A hora vale para o instante em que é dita, depois dos bipes e da abertura.
       const lead = start.reduce((bytes, name) => bytes + (this.clip(voice, name)?.length ?? 0), 0);
@@ -142,7 +172,11 @@ export class Announcer {
 
   private line(at: number): Script | null {
     const moment = salvadorMoment(at);
-    const name = this.pick(Object.keys(LINES).filter((line) => LINES[line]?.(moment) && !this.recent.includes(line)));
+    const allowed = this.book.lines.filter(({ when }) => WHEN[when](moment)).map(({ name }) => name);
+    const fresh = allowed.filter((line) => !this.recent.includes(line));
+    // Com poucas falas cadastradas, todas já foram ditas há pouco: vale repetir, menos a última.
+    const others = allowed.filter((line) => line !== this.recent[this.recent.length - 1]);
+    const name = this.pick(fresh.length ? fresh : others.length ? others : allowed);
     if (!name) return null;
     this.recent.push(name);
     if (this.recent.length > MEMORY) this.recent.shift();
