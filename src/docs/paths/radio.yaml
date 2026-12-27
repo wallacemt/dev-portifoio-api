@@ -12,6 +12,11 @@ paths:
       tags: [Radio]
       summary: Transmissão ao vivo (MP3 sem fim, 128 kbps)
       security: []
+      parameters:
+        - in: query
+          name: lang
+          description: Idioma das falas do locutor. A música e o instante são os mesmos para todos.
+          schema: { type: string, enum: [pt, en], default: pt }
       responses:
         '200': { description: Áudio contínuo, content: { audio/mpeg: { schema: { type: string, format: binary } } } }
         '503': { description: "`off_air`, `too_many_listeners` ou armazém não configurado" }

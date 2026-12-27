@@ -29,6 +29,7 @@ O Byte fala entre uma música e outra, em um intervalo sorteado de 8 a 14 minuto
 - **Hora certa:** pelo menos 25 minutos entre uma e outra. É montada na hora com bipes, abertura, hora e minuto, no fuso de Salvador, já contando os 5 segundos de folga e a duração da abertura.
 - **Outras falas:** sorteadas entre as que combinam com o horário e o dia (`LINES`), sem repetir as 12 últimas.
 - Sem a pasta de áudios, a rádio toca só músicas.
+- **Idiomas:** `/radio/stream?lang=en` recebe as falas em inglês, de `assets/announcer/en/`, com os mesmos nomes; a música e o instante são os mesmos para todos. A fala mais curta é completada com silêncio. Sem a gravação em inglês, vai a em português. O site pede `pt` para quem lê em português e `en` para os demais. Texto das falas: `docs/radio-falas-en.md`.
 
 **Fala nova:** gere no ElevenLabs com a voz "Byte" (modelo `eleven_v4`, começando com `[strong Bahian accent from Salvador, Brazilian radio host]`). Se gerar várias de uma vez, separe-as com `[long pause]` e corte nos silêncios. Converta para o formato da transmissão, ajustando o ganho para cerca de -17 LUFS:
 
@@ -53,7 +54,7 @@ bun run radio:agent "D:/Música" --agendar     # envia agora e repete de hora em
 bun run radio:agent --desagendar
 ```
 
-`--agendar` cria a tarefa `RadioAgente` no Agendador do Windows, sem janela; a última saída fica em `~/.radio-agente.log`.
+`--agendar` cria a tarefa `RadioAgente` no Agendador do Windows; a cada execução uma janela aparece por um instante (escondida, o Defender a trata como trojan). A última saída fica em `~/.radio-agente.log`.
 
 Crie o token no admin; o agente pergunta por ele na primeira vez e guarda em `~/.radio-agente.json` (ou use `RADIO_AGENT_TOKEN`). `RADIO_AGENT_API` aponta para outra API. Precisa do `ffmpeg`. `bun run radio:agent:build` gera um executável em `dist/`, que roda sem o Bun (o `ffmpeg` pode ficar ao lado dele).
 

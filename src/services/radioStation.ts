@@ -1,5 +1,5 @@
 import { artistKey, songKey } from "../utils/songKey";
-import type { Announcer } from "./announcer";
+import type { Announcer, Talk, Voice } from "./announcer";
 import { BYTES_PER_SECOND } from "./trackCutter";
 import type { RadioTrack } from "./radioStore";
 
@@ -19,6 +19,8 @@ const FIRST_TALK = { min: 3, max: 8 };
 const STUCK_BYTES = 40 * BYTES_PER_SECOND;
 
 export interface Listener {
+  /** Idioma em que ouve o locutor; sem dizer, português. */
+  voice?: Voice;
   write(chunk: Buffer): void;
   end(): void;
   /** Bytes que ainda não saíram para a rede. */
@@ -34,8 +36,8 @@ interface Airing {
   from: number;
   to: number;
   audio?: Promise<Buffer>;
-  /** Fala do locutor, já pronta. */
-  talk?: Buffer;
+  /** Fala do locutor, já pronta, nos dois idiomas. */
+  talk?: Talk;
 }
 
 const credit = ({ id, title, artist }: RadioTrack) => ({ id, title, artist });
@@ -188,15 +190,17 @@ export class RadioStation {
       const at = this.position();
       const ahead = this.airings.find(({ from }) => from > at && from - at < PRELOAD);
       if (ahead) void this.audioOf(ahead);
-      const chunks = new Map<number, Promise<Buffer>>();
+      const chunks = new Map<string, Promise<Buffer>>();
       for (const [listener, cursor] of [...this.cursors]) {
         if (listener.pending() > STUCK_BYTES) {
           this.leave(listener);
           listener.end();
           continue;
         }
-        if (!chunks.has(cursor)) chunks.set(cursor, this.read(cursor, at));
-        const chunk = await (chunks.get(cursor) as Promise<Buffer>);
+        const voice = listener.voice ?? "pt";
+        const key = `${voice}:${cursor}`;
+        if (!chunks.has(key)) chunks.set(key, this.read(cursor, at, voice));
+        const chunk = await (chunks.get(key) as Promise<Buffer>);
         if (!this.cursors.has(listener)) continue;
         this.cursors.set(listener, at);
         if (chunk.length > 0) listener.write(chunk);
@@ -224,7 +228,7 @@ export class RadioStation {
       const from = last?.to ?? 0;
       const talk = last && !last.talk && from >= this.talkAt ? this.announcer?.speak(this.heardAt(from)) : null;
       if (talk) {
-        this.airings.push({ track: ANNOUNCER, from, to: from + talk.length, talk });
+        this.airings.push({ track: ANNOUNCER, from, to: from + talk.pt.length, talk });
         this.talkAt = from + pause(TALK_EVERY);
       } else {
         let track = this.planned.shift();
@@ -241,8 +245,8 @@ export class RadioStation {
     for (const airing of this.airings) if (airing.to < heard) airing.audio = undefined;
   }
 
-  private audioOf(airing: Airing) {
-    if (airing.talk) return Promise.resolve(airing.talk);
+  private audioOf(airing: Airing, voice: Voice = "pt") {
+    if (airing.talk) return Promise.resolve(airing.talk[voice]);
     airing.audio ??= this.load(airing.track.id).catch(() => {
       // Sem o arquivo, a música sai da programação e a próxima entra no lugar.
       this.tracks = this.tracks.filter(({ id }) => id !== airing.track.id);
@@ -253,10 +257,10 @@ export class RadioStation {
     return airing.audio;
   }
 
-  private async read(from: number, to: number): Promise<Buffer> {
+  private async read(from: number, to: number, voice: Voice): Promise<Buffer> {
     const parts: Buffer[] = [];
     for (const airing of this.airings.filter((item) => item.from < to && item.to > from)) {
-      const audio = await this.audioOf(airing);
+      const audio = await this.audioOf(airing, voice);
       parts.push(audio.subarray(Math.max(0, from - airing.from), Math.min(to, airing.to) - airing.from));
     }
     return parts.length === 1 ? (parts[0] as Buffer) : Buffer.concat(parts);

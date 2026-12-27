@@ -62,6 +62,8 @@ export class RadioController {
       };
       const leave = await radioService.tuneIn(
         {
+          // Sem `lang`, é o site antigo: segue em português.
+          voice: req.query.lang === "en" ? "en" : "pt",
           write: (chunk) => {
             open();
             res.write(chunk);
