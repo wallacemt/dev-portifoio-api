@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { Announcer, CLIP_NAMES, hourClip, LINES, minuteClip, readClips, salvadorMoment } from "./announcer";
+import { Announcer, CLIP_NAMES, clipsDir, hourClip, LINES, minuteClip, readClips, salvadorMoment, type Talk, type Voice } from "./announcer";
 import { RadioStation } from "./radioStation";
 import type { RadioTrack } from "./radioStore";
 import { BYTES_PER_SECOND } from "./trackCutter";
@@ -7,7 +7,8 @@ import { BYTES_PER_SECOND } from "./trackCutter";
 const MINUTE = 60_000;
 /** Fala de mentira: dois segundos com o próprio nome escrito, para saber o que foi dito. */
 const fake = () => new Map(CLIP_NAMES.map((name) => [name, Buffer.alloc(2 * BYTES_PER_SECOND, `[${name}]`)]));
-const said = (audio: Buffer | null) => {
+const said = (talk: Talk | null, voice: Voice = "pt") => {
+  const audio = talk?.[voice];
   const names: string[] = [];
   for (let at = 0; at < (audio?.length ?? 0); at += 2 * BYTES_PER_SECOND) names.push(audio?.subarray(at, at + 40).toString().match(/\[([^\]]+)\]/)?.[1] ?? "?");
   return names;
@@ -16,8 +17,8 @@ const said = (audio: Buffer | null) => {
 const at = (time: string) => Date.parse(`2026-12-26T${time}-03:00`);
 
 describe("gravações", () => {
-  it("todas existem, no formato da transmissão", () => {
-    const clips = readClips();
+  it.each(["pt", "en"] as const)("todas existem em %s, no formato da transmissão", (voice) => {
+    const clips = readClips(clipsDir(voice));
     expect([...clips.keys()].sort()).toEqual([...CLIP_NAMES].sort());
     for (const [name, audio] of clips) {
       // MPEG 1 camada 3, 128 kbps, 44,1 kHz, estéreo, sem cabeçalho antes do som.
@@ -56,6 +57,44 @@ describe("falas", () => {
     expect(allowed(at("14:00:00"))).not.toContain("sextou");
     expect(allowed(at("14:00:00") - 24 * 60 * MINUTE)).toContain("sextou");
     expect(allowed(at("14:00:00") + 24 * 60 * MINUTE)).toContain("domingo");
+  });
+});
+
+describe("inglês", () => {
+  /** Em inglês, cada gravação dura um segundo a mais. */
+  const both = (voice: Voice) => new Map(CLIP_NAMES.map((name) => [name, Buffer.alloc((voice === "en" ? 3 : 2) * BYTES_PER_SECOND, `[${voice}:${name}]`)]));
+
+  it("diz a mesma fala nos dois idiomas, com o mesmo tamanho", () => {
+    const talk = new Announcer(both, () => 0).speak(at("15:07:10")) as Talk;
+    expect(talk.pt.length).toBe(talk.en.length);
+    expect(talk.en.toString()).toContain("[en:hora-certa-1]");
+    expect(talk.pt.toString()).toContain("[pt:hora-certa-1]");
+    expect(talk.pt.toString()).not.toContain("[en:");
+  });
+
+  it("sem as gravações em inglês, todos ouvem em português", () => {
+    const talk = new Announcer((voice) => (voice === "pt" ? fake() : new Map())).speak(at("10:00:00")) as Talk;
+    expect(talk.en.equals(talk.pt)).toBe(true);
+  });
+
+  it("cada ouvinte recebe a fala no seu idioma e a mesma música", async () => {
+    const time = { ms: at("09:00:00") };
+    const station = new RadioStation(async () => Buffer.alloc(60 * BYTES_PER_SECOND, "music"), () => time.ms, new Announcer(both));
+    station.program(true, [{ id: "a", title: "a", artist: "a", bytes: 60 * BYTES_PER_SECOND, start: 0, addedAt: "" }]);
+    const heard = { pt: [] as Buffer[], en: [] as Buffer[] };
+    for (const voice of ["pt", "en"] as const)
+      station.join({ voice, write: (chunk) => void heard[voice].push(chunk), end: () => undefined, pending: () => 0 });
+    for (let second = 0; second < 12 * 60; second++) {
+      time.ms += 1000;
+      await station.pump();
+    }
+    const [pt, en] = [Buffer.concat(heard.pt).toString("latin1"), Buffer.concat(heard.en).toString("latin1")];
+    expect(pt.length).toBe(en.length);
+    expect(pt).toContain("[pt:");
+    expect(pt).not.toContain("[en:");
+    expect(en).toContain("[en:");
+    expect(en).not.toContain("[pt:");
+    expect(en).toContain("music");
   });
 });
 

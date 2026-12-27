@@ -3,8 +3,16 @@ import { join } from "node:path";
 import { devDebugger } from "../utils/devDebugger";
 import { BYTES_PER_SECOND } from "./trackCutter";
 
-/** Falas gravadas, já no formato da transmissão: uma por arquivo, com o nome usado aqui. */
+/** Falas gravadas, já no formato da transmissão: uma por arquivo, com o nome usado aqui. Em inglês, na pasta `en`. */
 const CLIPS_DIR = join(process.cwd(), "assets/announcer");
+export type Voice = "pt" | "en";
+/** A mesma fala nos dois idiomas, com o mesmo tamanho: a programação é uma só. */
+export type Talk = Record<Voice, Buffer>;
+export const clipsDir = (voice: Voice) => (voice === "pt" ? CLIPS_DIR : join(CLIPS_DIR, voice));
+/** Quadro de MP3 sem som, no formato da transmissão (128 kbps, 44,1 kHz, estéreo). */
+const SILENT_FRAME = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x00]), Buffer.alloc(413)]);
+const padded = (audio: Buffer, length: number) =>
+  audio.length >= length ? audio : Buffer.concat([audio, Buffer.alloc(length - audio.length, SILENT_FRAME)]);
 const MINUTE_MS = 60_000;
 /** De quanto em quanto tempo ele diz a hora certa. Entre uma e outra vêm as outras falas. */
 const TIME_CALL_MS = 25 * MINUTE_MS;
@@ -13,6 +21,8 @@ const MEMORY = 12;
 const FRIDAY = 5;
 const SUNDAY = 0;
 
+/** Os nomes das gravações de uma fala, em um idioma. */
+type Script = (at: number, voice: Voice) => string[];
 type Moment = { hour: number; minute: number; day: number };
 const always = () => true;
 const between = (from: number, to: number) => ({ hour }: Moment) => hour >= from && hour < to;
@@ -66,7 +76,7 @@ export function salvadorMoment(at: number): Moment {
   return { hour: Number(parts.hour), minute: Number(parts.minute), day: DAYS.indexOf(parts.weekday ?? "") };
 }
 
-export function readClips(dir = CLIPS_DIR): Map<string, Buffer> {
+export function readClips(dir = clipsDir("pt")): Map<string, Buffer> {
   try {
     const files = readdirSync(dir).filter((file) => file.endsWith(".mp3"));
     return new Map(files.map((file) => [file.slice(0, -4), readFileSync(join(dir, file))]));
@@ -78,48 +88,64 @@ export function readClips(dir = CLIPS_DIR): Map<string, Buffer> {
 
 /** O Byte no microfone: escolhe o que dizer entre uma música e outra. */
 export class Announcer {
-  private clips: Map<string, Buffer> | undefined;
+  private readonly clips = new Map<Voice, Map<string, Buffer>>();
   private readonly recent: string[] = [];
   private lastTimeCall = Number.NEGATIVE_INFINITY;
-  private readonly load: () => Map<string, Buffer>;
+  private readonly load: (voice: Voice) => Map<string, Buffer>;
   private readonly random: () => number;
 
-  constructor(load: () => Map<string, Buffer> = readClips, random = Math.random) {
+  constructor(load: (voice: Voice) => Map<string, Buffer> = (voice) => readClips(clipsDir(voice)), random = Math.random) {
     this.load = load;
     this.random = random;
   }
 
-  /** A próxima fala, para um ouvinte que vai escutá-la começar em `at`. */
-  speak(at: number): Buffer | null {
-    const names = at - this.lastTimeCall >= TIME_CALL_MS ? this.timeCall(at) : this.line(at);
-    const clips = names?.map((name) => this.clip(name));
-    return clips?.every((clip) => clip !== undefined) ? Buffer.concat(clips as Buffer[]) : null;
+  /** A próxima fala, para um ouvinte que vai escutá-la começar em `at`. Sem a gravação em inglês, vale a em português. */
+  speak(at: number): Talk | null {
+    const script = at - this.lastTimeCall >= TIME_CALL_MS ? this.timeCall(at) : this.line(at);
+    const pt = script && this.record("pt", script(at, "pt"));
+    if (!script || !pt) return null;
+    const en = this.record("en", script(at, "en")) ?? pt;
+    const length = Math.max(pt.length, en.length);
+    return { pt: padded(pt, length), en: padded(en, length) };
   }
 
-  private clip(name: string) {
-    this.clips ??= this.load();
-    return this.clips.get(name);
+  private record(voice: Voice, names: string[]): Buffer | null {
+    const clips = names.map((name) => this.clip(voice, name));
+    return clips.every((clip) => clip !== undefined) ? Buffer.concat(clips as Buffer[]) : null;
+  }
+
+  private clip(voice: Voice, name: string) {
+    let clips = this.clips.get(voice);
+    if (!clips) {
+      clips = this.load(voice);
+      this.clips.set(voice, clips);
+    }
+    return clips.get(name);
   }
 
   private pick<T>(options: T[]): T | undefined {
     return options[Math.floor(this.random() * options.length)];
   }
 
-  private timeCall(at: number): string[] {
+  /** Sorteia uma vez só; os dois idiomas dizem a mesma coisa. */
+  private timeCall(at: number): Script {
     this.lastTimeCall = at;
     const start = [PIPS, this.pick(OPENINGS) as string];
-    // A hora vale para o instante em que é dita, depois dos bipes e da abertura.
-    const lead = start.reduce((bytes, name) => bytes + (this.clip(name)?.length ?? 0), 0);
-    const { hour, minute } = salvadorMoment(at + (lead / BYTES_PER_SECOND) * 1000);
-    return [...start, hourClip(hour), minuteClip(minute), ...(this.random() < 0.5 ? [this.pick(CLOSINGS) as string] : [])];
+    const closing = this.random() < 0.5 ? [this.pick(CLOSINGS) as string] : [];
+    return (spokenAt, voice) => {
+      // A hora vale para o instante em que é dita, depois dos bipes e da abertura.
+      const lead = start.reduce((bytes, name) => bytes + (this.clip(voice, name)?.length ?? 0), 0);
+      const { hour, minute } = salvadorMoment(spokenAt + (lead / BYTES_PER_SECOND) * 1000);
+      return [...start, hourClip(hour), minuteClip(minute), ...closing];
+    };
   }
 
-  private line(at: number): string[] | null {
+  private line(at: number): Script | null {
     const moment = salvadorMoment(at);
     const name = this.pick(Object.keys(LINES).filter((line) => LINES[line]?.(moment) && !this.recent.includes(line)));
     if (!name) return null;
     this.recent.push(name);
     if (this.recent.length > MEMORY) this.recent.shift();
-    return [name];
+    return () => [name];
   }
 }
