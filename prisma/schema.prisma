@@ -386,3 +386,19 @@ model briefing {
   createdAt  DateTime            @default(now())
   updatedAt  DateTime            @updatedAt
 }
+
+/// Falas do locutor da rádio. O áudio fica no armazém de objetos.
+model announcerClip {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// Nome da gravação: é por ele que a hora certa é montada.
+  name      String   @unique
+  kind      String
+  when      String   @default("always")
+  textPt    String
+  textEn    String   @default("")
+  /// Chaves no armazém; sem áudio em português, a fala não vai ao ar.
+  audioPt   String?
+  audioEn   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

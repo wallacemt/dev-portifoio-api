@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response, Router } from "express";
 import AuthPolice from "../middleware/authPolice";
+import { announcerService } from "../services/announcerService";
 import { radioService } from "../services/radioService";
 import { clientIp } from "../utils/clientIp";
 import errorFilter from "../utils/isCustomError";
@@ -36,6 +37,12 @@ export class RadioController {
     this.routerPrivate.put("/sync/removed", this.restore.bind(this));
     this.routerPrivate.post("/sync/token", this.createToken.bind(this));
     this.routerPrivate.delete("/sync/token", this.revokeToken.bind(this));
+    this.routerPrivate.get("/announcer", this.clips.bind(this));
+    this.routerPrivate.post("/announcer/create", this.createClip.bind(this));
+    this.routerPrivate.put("/announcer/:id/update", this.updateClip.bind(this));
+    this.routerPrivate.put("/announcer/:id/audio/:voice", AUDIO_BODY, this.setClipAudio.bind(this));
+    this.routerPrivate.get("/announcer/:id/audio/:voice", this.clipAudio.bind(this));
+    this.routerPrivate.delete("/announcer/:id/delete", this.deleteClip.bind(this));
     this.routerPrivate.get("/", this.findAll.bind(this));
     this.routerPrivate.put("/on-air", this.setOnAir.bind(this));
     this.routerPrivate.post("/tracks/create", AUDIO_BODY, this.create.bind(this));
@@ -146,6 +153,58 @@ export class RadioController {
   async createFromAgent(req: Request, res: Response) {
     try {
       res.status(201).json(await radioService.addFromAgent(req.query, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async clips(_req: Request, res: Response) {
+    try {
+      res.status(200).json(await announcerService.list());
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async createClip(req: Request, res: Response) {
+    try {
+      res.status(201).json(await announcerService.create(req.body));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async updateClip(req: Request, res: Response) {
+    try {
+      await announcerService.update(req.params.id || "", req.body);
+      res.status(200).json({ message: "Fala atualizada" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async setClipAudio(req: Request, res: Response) {
+    try {
+      await announcerService.setAudio(req.params.id || "", req.params.voice, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+      res.status(200).json({ message: "Áudio salvo" });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async clipAudio(req: Request, res: Response) {
+    try {
+      const audio = await announcerService.audio(req.params.id || "", req.params.voice);
+      res.status(200).type("audio/mpeg").end(audio);
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async deleteClip(req: Request, res: Response) {
+    try {
+      await announcerService.remove(req.params.id || "");
+      res.status(200).json({ message: "Fala excluída" });
     } catch (error) {
       errorFilter(error, res);
     }

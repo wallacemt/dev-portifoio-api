@@ -8,7 +8,7 @@ import { Exception } from "../utils/exception";
 import { isBroadcastMp3 } from "../utils/broadcastMp3";
 import { artistKey, songKey } from "../utils/songKey";
 import { radioAgentTrackSchema, radioMissingSchema, radioOnAirSchema, radioPlanSchema, radioRestoreSchema, radioRulesSchema, radioTrackSchema, radioUploadSchema } from "../validations/radioValidation";
-import { Announcer } from "./announcer";
+import { announcerService, byte } from "./announcerService";
 import { artistsIn, linkFiles, missingFrom, planSongs, statusOf } from "./radioRules";
 import { type Listener, RadioStation } from "./radioStation";
 import { isRadioConfigured, type RadioCatalog, radioStore } from "./radioStore";
@@ -36,7 +36,7 @@ export class RadioService {
   private writing: Promise<unknown> = Promise.resolve();
   private readonly addresses = new Map<string, number>();
 
-  constructor(store = radioStore, station = new RadioStation((id) => store.readAudio(id), Date.now, new Announcer())) {
+  constructor(store = radioStore, station = new RadioStation((id) => store.readAudio(id), Date.now, byte)) {
     this.store = store;
     this.station = station;
   }
@@ -296,6 +296,8 @@ export class RadioService {
         this.store.writeHistory?.(recent).catch(() => devDebugger("Não foi possível guardar o que a rádio tocou", undefined, "warn"));
       };
       setInterval(() => void this.flushUsage(), FLUSH_MS).unref();
+      // Sem esperar: até as falas chegarem do banco, o locutor usa as que vêm com a API.
+      if (this.store === radioStore) void announcerService.refresh();
     })().catch(() => {
       this.recalled = undefined;
     });

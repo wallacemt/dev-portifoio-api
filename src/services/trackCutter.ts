@@ -18,6 +18,9 @@ const MEASURED = /"input_i"\s*:\s*"(-?[\d.]+)"/;
 // Só arquivos de áudio comuns: uma playlist faria o ffmpeg abrir outros endereços.
 const INPUT = ["-hide_banner", "-nostdin", "-protocol_whitelist", "file,pipe", "-format_whitelist", "mp3,wav,flac,ogg,aac,mov,mp4,m4a"];
 
+/** O formato da transmissão. */
+const BROADCAST = ["-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k", "-reservoir", "0", "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3"];
+
 async function ffmpeg(args: string[]): Promise<{ stdout: Buffer; stderr: Buffer }> {
   try {
     return await run("ffmpeg", args, { encoding: "buffer", maxBuffer: 256 * 1024 * 1024, timeout: 90_000 });
@@ -86,8 +89,26 @@ export async function cutTrack(path: string, start?: number): Promise<{ audio: B
   const gain = Math.min(MAX_BOOST_DB, LOUDNESS - measured);
   const filters = `volume=${gain.toFixed(2)}dB,alimiter=limit=0.84:level=false,afade=t=in:d=${FADE.in},afade=t=out:st=${seconds - FADE.out}:d=${FADE.out}`;
   const { stdout } = await ffmpeg([
-    ...INPUT, ...excerpt, "-map_metadata", "-1", "-af", filters, "-ar", "44100", "-ac", "2",
-    "-c:a", "libmp3lame", "-b:a", "128k", "-reservoir", "0", "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "-",
+    ...INPUT, ...excerpt, "-map_metadata", "-1", "-af", filters, ...BROADCAST, "-",
   ]);
   return { audio: stdout, start: from };
+}
+
+/** Uma fala é curta: mais que isto costuma ser arquivo errado. */
+export const VOICE_SECONDS = 30;
+/** A voz fica um pouco acima da música. */
+const VOICE_LOUDNESS = -17;
+const VOICE_CHAIN = "highpass=f=80,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=140";
+
+/** Fala enviada pelo painel: limpa, nivela o volume, deixa um respiro antes e depois e converte. */
+export async function cutVoice(path: string): Promise<Buffer> {
+  const { stderr: probe } = await ffmpeg([...INPUT, "-i", path, "-map", "0:a:0", "-af", `${VOICE_CHAIN},loudnorm=print_format=json`, "-f", "null", "-"]);
+  const [, hours, minutes, seconds] = DURATION.exec(probe.toString()) ?? [];
+  if (Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds ?? 0) > VOICE_SECONDS) throw new Exception(`A fala pode ter até ${VOICE_SECONDS} segundos`, 400);
+  const measured = Number(MEASURED.exec(probe.toString())?.[1]);
+  if (!Number.isFinite(measured)) throw new Exception("Esse arquivo não tem som", 400);
+  const gain = Math.min(MAX_BOOST_DB, VOICE_LOUDNESS - measured);
+  const filters = `${VOICE_CHAIN},volume=${gain.toFixed(2)}dB,alimiter=limit=0.84:level=false,adelay=350:all=1,apad=pad_dur=0.6`;
+  const { stdout } = await ffmpeg([...INPUT, "-i", path, "-map", "0:a:0", "-map_metadata", "-1", "-af", filters, ...BROADCAST, "-"]);
+  return stdout;
 }
