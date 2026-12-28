@@ -19,7 +19,7 @@ import { PricingService } from "../services/pricingService";
 import { ProjectInsightsService } from "../services/projectInsightsService";
 import { ProjectService } from "../services/projectService";
 import { ProjectSuggestionService } from "../services/projectSuggestionService";
-import { radioService } from "../services/radioService";
+import { radioClient } from "../services/radioClient";
 import { SkillService } from "../services/skillService";
 import { UploadService } from "../services/uploadService";
 import { TRANSLATABLE } from "../translation/translatableFields";
@@ -34,7 +34,7 @@ import { ownerSchemaOptional } from "../validations/ownerValidations";
 import { portraitFields, portraitReorderSchema } from "../validations/portraitValidation";
 import { pricingSchema } from "../validations/pricingValidation";
 import { projectSchema } from "../validations/projectValidation";
-import { radioTrackSchema } from "../validations/radioValidation";
+import { radioTrackSchema } from "../validations/radioTrackSchema";
 import { skillSchema } from "../validations/skillValidation";
 
 const INSTRUCTIONS = `Ferramentas para ler e preencher o portfólio do dono.
@@ -193,7 +193,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
   tool("list_experiences", { title: "Listar experiências e projetos da linha do tempo" }, () => experiences.findAll(ownerId));
   tool("list_interests", { title: 'Listar interesses ("Além do código")' }, () => interests.findAll(ownerId));
   tool("list_portraits", { title: 'Listar as fotos da seção "metade código, metade música"' }, () => portraits.findAll(ownerId));
-  tool("list_radio_tracks", { title: "Listar as músicas da rádio e o que está no ar" }, () => radioService.list());
+  tool("list_radio_tracks", { title: "Listar as músicas da rádio e o que está no ar" }, () => radioClient.list());
   tool(
     "get_project_metrics",
     {
@@ -374,7 +374,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     "update_radio_track",
     { title: "Corrigir título e artista de uma música da rádio", input: radioTrackSchema.extend({ id: z.string().uuid() }), write: true },
     async ({ id, ...credit }) => {
-      await radioService.update(id, credit);
+      await radioClient.update(id, credit);
       return { id, ...credit };
     }
   );

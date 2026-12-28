@@ -20,8 +20,8 @@ RUN bun run build
 FROM oven/bun:1-alpine
 WORKDIR /app
 
-# ffmpeg corta e nivela as músicas da rádio; curl é usado na verificação de saúde da stack.
-RUN apk add --no-cache curl ffmpeg
+# curl é usado na verificação de saúde da stack.
+RUN apk add --no-cache curl
 
 COPY package.json ./
 COPY --from=deps /app/node_modules ./node_modules
@@ -29,7 +29,6 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/dist ./dist
 COPY src/docs ./src/docs
 # Falas do locutor da rádio.
-COPY assets ./assets
 
 ENV NODE_ENV=production \
     PORT=8081

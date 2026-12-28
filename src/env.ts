@@ -56,10 +56,9 @@ const envSchema = z.object({
   SCREENSHOT_API_TOKEN: z.string().optional(),
   // Rádio: armazém de objetos compatível com S3 (Garage). Sem as três primeiras,
   // a rádio fica fora do ar e a tela de músicas responde 503.
-  RADIO_S3_ENDPOINT: z.string().optional(),
-  RADIO_S3_ACCESS_KEY: z.string().optional(),
-  RADIO_S3_SECRET_KEY: z.string().optional(),
-  RADIO_S3_BUCKET: z.string().default("radio"),
+  /** A rádio é outro app: o MCP lê e corrige as músicas pela rota de integração dela. */
+  RADIO_API_URL: z.string().default("http://rt-radio-api:8090/api"),
+  RADIO_INTEGRATION_TOKEN: z.string().optional(),
   // Leads (ADR-04/ADR-19). Sem as três chaves, /leads responde 503 e nada é
   // gravado em claro — o resto da API continua no ar.
   TURNSTILE_SECRET_KEY: z.string().optional(),
