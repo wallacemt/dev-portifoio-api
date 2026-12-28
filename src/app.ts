@@ -15,7 +15,6 @@ import { McpTokenController } from "./controllers/mcpTokenController";
 import { OwnerController } from "./controllers/ownerController";
 import { PortraitController } from "./controllers/portraitController";
 import { ProjectController } from "./controllers/projectController";
-import { RadioController } from "./controllers/radioController";
 import { ReviewController } from "./controllers/reviewController";
 import { ServicesOwnerController } from "./controllers/servicesController";
 import { SkillController } from "./controllers/skillController";
@@ -58,9 +57,6 @@ class App {
     this.app.use("/interests", new InterestController().routerPublic);
     this.app.use("/portraits/private", new PortraitController().routerPrivate);
     this.app.use("/portraits", new PortraitController().routerPublic);
-    this.app.use("/radio/private", new RadioController().routerPrivate);
-    this.app.use("/radio/agent", new RadioController().routerAgent);
-    this.app.use("/radio", new RadioController().routerPublic);
     this.app.use("/reviews/private", new ReviewController().routerPrivate);
     this.app.use("/reviews", new ReviewController().routerPublic);
     this.app.use("/timeline", new TimelineController().routerPublic);

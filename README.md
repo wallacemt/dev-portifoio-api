@@ -26,7 +26,6 @@ A rádio precisa do `ffmpeg` instalado. As demais integrações são opcionais: 
 - Rotas: Swagger em `/docs`, a partir dos arquivos de `src/docs/`
 - [Guia de desenvolvimento](AGENTS.md): estrutura, convenções e armadilhas
 - [Servidor MCP](docs/mcp.md)
-- [Rádio](docs/radio.md)
 - [Listas do admin](docs/owner-list-api.md)
 - [Arquitetura da tradução](docs/blueprints/The-Blueprint-001.md)
 
