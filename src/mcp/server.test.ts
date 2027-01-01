@@ -67,7 +67,7 @@ describe("MCP server tools (#40)", () => {
   it("shows leads only to a token with that permission", async () => {
     const names = async (leads: boolean) => (await listTools("write", leads)).map(({ name }) => name).filter((name) => LEAD.test(name));
     expect(await names(false)).toEqual([]);
-    expect(await names(true)).toHaveLength(4);
+    expect(await names(true)).toEqual(["get_lead_stats", "list_leads", "get_lead", "update_lead_status", "update_lead_status_batch"]);
   });
 
   it("offers the ready-made prompts", async () => {

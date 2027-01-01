@@ -115,9 +115,12 @@ Pedidos livres também funcionam:
 | Ferramenta | Para quê |
 |---|---|
 | `get_lead_stats` | Totais por situação |
-| `list_leads` | Lista em resumo, com busca e filtros |
+| `list_leads` | Lista com assunto, trecho de até 140 caracteres, busca e filtros |
 | `get_lead` | Contato completo |
-| `update_lead_status` | Marcar como visto, respondido ou arquivado (não envia nada) |
+| `update_lead_status` | Marcar como não lido, visto, respondido ou arquivado |
+| `update_lead_status_batch` | Aplicar a mesma situação a até 50 contatos e receber o resultado de cada ID |
+
+As duas ferramentas de status exigem escrita e permissão de contatos. `new` limpa a data de leitura. `replied` só registra a resposta. No lote, o retorno segue a ordem dos IDs enviados e cada falha tem seu próprio status.
 
 ## O que fica de fora
 
@@ -128,6 +131,10 @@ Pedidos livres também funcionam:
 - **Artistas liberados para o agente da pasta e o token dele**: só no painel admin.
 - **Prazo de guarda dos contatos**: decisão do dono, registrada no admin.
 - **Modelo de IA das traduções**: configuração do sistema.
+- **Sino do painel** (`GET /owner/private/notifications`): a lista serve ao
+  painel, que guarda os itens vistos no aparelho. O MCP usa `get_overview`.
+- **Panorama de operações** (`GET /operations/private/overview`): a leitura de
+  stacks, containers e alertas da infraestrutura fica no painel admin.
 - **Arquivos do seu computador**: o MCP recebe imagens por URL pública. Para um
   arquivo local, use o admin.
 - **Avaliações de colegas e clientes**: são dados de outras pessoas, e publicar

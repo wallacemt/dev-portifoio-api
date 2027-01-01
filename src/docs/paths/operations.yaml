@@ -1,0 +1,99 @@
+paths:
+  /operations/private/overview:
+    get:
+      tags: [Operations]
+      summary: Consulta a situação operacional dos projetos do dono
+      description: |
+        Cache de 30 segundos quando há Redis. A leitura usa Portainer, Alertmanager
+        e a URL de saúde pública de cada projeto. Respostas HTTP de 200 a 399 indicam
+        que a URL está ativa. Redirecionamentos não são seguidos.
+        Containers são vinculados pelo nome exato ou pela stack do Compose.
+        Um container esperado explicitamente que está parado ou ausente confirma offline.
+        Uma stack com apenas parte dos containers parados fica degraded.
+        Sem inventário do Portainer, ausência de containers não indica parada.
+        Alertas ativos são ligados pelos rótulos project_id, project (ID ou título),
+        stack, compose_project, container ou container_name.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: refresh
+          description: Força nova leitura e atualiza o cache.
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Panorama com leituras independentes das integrações
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkedAt, integrations, projects, unassignedStacks]
+                properties:
+                  checkedAt: { type: string, format: date-time }
+                  integrations:
+                    type: object
+                    required: [infrastructure, alertmanager]
+                    properties:
+                      infrastructure: { $ref: "#/components/schemas/OperationsIntegrationStatus" }
+                      alertmanager: { $ref: "#/components/schemas/OperationsIntegrationStatus" }
+                  projects:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/Operation"
+                        - type: object
+                          required: [id, title, stackName]
+                          properties:
+                            id: { type: string }
+                            title: { type: string }
+                            stackName: { type: string, nullable: true }
+                  unassignedStacks:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/Operation"
+                        - type: object
+                          required: [name]
+                          properties:
+                            name: { type: string }
+        "400":
+          description: Parâmetro inválido
+        "401":
+          description: Autenticação exigida
+
+components:
+  schemas:
+    OperationsIntegrationStatus:
+      type: string
+      enum: [available, unavailable, not_configured]
+    Operation:
+      type: object
+      required: [status, containers, alerts, health, missingContainers]
+      properties:
+        status:
+          type: string
+          enum: [online, degraded, offline, unknown]
+        containers:
+          type: array
+          items:
+            type: object
+            required: [names, stackName, state]
+            properties:
+              names:
+                type: array
+                items: { type: string }
+              stackName: { type: string, nullable: true }
+              state: { type: string, enum: [running, stopped, restarting, unhealthy, starting] }
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [name, severity, startsAt]
+            properties:
+              name: { type: string }
+              severity: { type: string, nullable: true }
+              startsAt: { type: string, format: date-time }
+        health: { type: string, enum: [passing, failing, not_configured] }
+        missingContainers:
+          type: array
+          items: { type: string }

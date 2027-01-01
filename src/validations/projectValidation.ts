@@ -32,6 +32,13 @@ export const projectSchema = z.object({
   frontend: clearable(z.string().url({ message: "A URL do frontend deve ser valida" })),
   previewImage: image("A URL da imagem de preview deve ser valida"),
   logoUrl: clearable(image("A URL do logo deve ser valida")),
+  stackName: clearable(z.string().trim().min(1, "Informe o nome da stack")).optional(),
+  containerNames: z.array(z.string().trim().min(1, "Informe o nome do container")).optional(),
+  healthUrl: clearable(z.string().trim().url("Informe uma URL de saúde válida").refine((value) => {
+    if (!URL.canParse(value)) return false;
+    const { protocol, username, password } = new URL(value);
+    return (protocol === "http:" || protocol === "https:") && !username && !password;
+  }, "A URL de saúde deve usar HTTP ou HTTPS sem credenciais")).optional(),
   videos: z
     .array(
       z.string().refine(isValidYoutubeUrl, {

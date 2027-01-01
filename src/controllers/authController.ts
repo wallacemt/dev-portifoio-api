@@ -29,7 +29,9 @@ export class AuthController {
   private async registerOwner(req: Request, res: Response) {
     try {
       const owner: OwnerDataRequest = req.body;
-      owner.birthDate = new Date(owner.birthDate);
+      if (owner.birthDate !== undefined && owner.birthDate !== null) {
+        owner.birthDate = new Date(owner.birthDate);
+      }
 
       const data: OwnerDataResponse =
         await this.authService.registerOwner(owner);

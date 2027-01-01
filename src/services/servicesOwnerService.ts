@@ -3,6 +3,7 @@ import { ServicesRepository } from "../repository/servicesRepository";
 import { applyTranslations } from "../translation/applyTranslations";
 import type { Service } from "../types/services";
 import { Exception } from "../utils/exception";
+import { currencyFor } from "./pricingService";
 
 export class ServicesOwnerService {
   private servicesRepository = new ServicesRepository();
@@ -14,13 +15,12 @@ export class ServicesOwnerService {
     ]);
 
     const serviceWithTech = await Promise.all(
-      services.map(async (s: Service) => ({
+      services.map(async ({ priceMinUsd, priceMaxUsd, ...s }: Service) => ({
         ...s,
-        price: {
-          min: s.priceMin,
-          max: s.priceMax,
-          currency: s.currency,
-        },
+        price:
+          currencyFor(language) === "USD" && priceMinUsd != null && priceMaxUsd != null
+            ? { min: priceMinUsd, max: priceMaxUsd, currency: "USD" }
+            : { min: s.priceMin, max: s.priceMax, currency: s.currency },
         complexityTier: (() => {
           switch (s.complexity) {
             case "avançado":

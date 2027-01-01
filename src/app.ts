@@ -12,6 +12,7 @@ import { InterestController } from "./controllers/interestController";
 import { LeadController } from "./controllers/leadController";
 import { McpController } from "./controllers/mcpController";
 import { McpTokenController } from "./controllers/mcpTokenController";
+import { OperationsController } from "./controllers/operationsController";
 import { OwnerController } from "./controllers/ownerController";
 import { PortraitController } from "./controllers/portraitController";
 import { ProjectController } from "./controllers/projectController";
@@ -73,6 +74,7 @@ class App {
     this.app.use("/upload", new UploadController().router);
     this.app.use("/services", new ServicesOwnerController().routerPublic);
     this.app.use("/analytics/private", new AnalyticsController().routerPrivate);
+    this.app.use("/operations/private", new OperationsController().routerPrivate);
     this.app.use("/utilis", new UtilisController().routerPublic);
     this.app.use(
       "/docs",

@@ -54,6 +54,10 @@ const envSchema = z.object({
   // Captura de telas (browserless). Sem a URL, a rota responde 503.
   SCREENSHOT_API_URL: z.string().optional(),
   SCREENSHOT_API_TOKEN: z.string().optional(),
+  CMS_API_URL: optionalText,
+  CMS_API_KEY: optionalText,
+  CMS_ENVIRONMENT_ID: optionalText,
+  ALERTMANAGER_URL: optionalText,
   // Rádio: armazém de objetos compatível com S3 (Garage). Sem as três primeiras,
   // a rádio fica fora do ar e a tela de músicas responde 503.
   /** A rádio é outro app: o MCP lê e corrige as músicas pela rota de integração dela. */

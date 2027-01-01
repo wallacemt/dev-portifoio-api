@@ -95,7 +95,7 @@ export class ProjectService {
     }>("project", language);
     const texts = { title: projectTexts.title, description: projectTexts.description };
     const projectsFinalForm = await Promise.all(
-      projects.map(async ({ umamiWebsiteId: _private, ...project }) => {
+      projects.map(async ({ umamiWebsiteId: _umami, stackName: _stack, containerNames: _containers, healthUrl: _health, ...project }) => {
         const skills = await this.projectRepository.findHabilitiesWhereProject(project.id, ownerId);
         const reorderedScreenshots = [
           optimizeCloudinary(project.previewImage),
@@ -169,10 +169,12 @@ export class ProjectService {
     }
   }
 
-  async updateProject(project: UpdateProjec, projectId: string): Promise<Project> {
+  async updateProject(project: UpdateProjec, projectId: string, ownerId?: string): Promise<Project> {
     if (!projectId || projectId === ":id") throw new Exception("ID do projeto invalido", 400);
     const current = await this.projectRepository.findProjectById(projectId);
-    if (!current) throw new Exception("Projeto não encontrado", 404);
+    if (!current || (ownerId !== undefined && current.ownerId !== ownerId)) {
+      throw new Exception("Projeto não encontrado", 404);
+    }
     try {
       const { ownerId: _fixed, ...data } = projectSchemaOptional.parse(project);
       // Landing nova: a captura antiga mostraria outra página.
@@ -197,9 +199,11 @@ export class ProjectService {
     await removeTranslations("project", projectId);
   }
 
-  async handleActivateOrDesactivateProject(projectId: string): Promise<Project> {
+  async handleActivateOrDesactivateProject(projectId: string, ownerId: string): Promise<Project> {
     if (!projectId || projectId === ":id") throw new Exception("ID do projeto invalido", 400);
-    if (!(await this.projectRepository.findProjectById(projectId))) throw new Exception("Projeto não encontrado", 404);
+    if ((await this.projectRepository.findProjectById(projectId))?.ownerId !== ownerId) {
+      throw new Exception("Projeto não encontrado", 404);
+    }
     return await this.projectRepository.handleActivateOrDesactivate(projectId);
   }
 

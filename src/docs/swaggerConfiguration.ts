@@ -36,6 +36,7 @@ export const swaggerOptions = {
   apis: [
     './src/controllers/**/*.ts',
     './src/docs/schemas/*.yaml',
+    './src/docs/schemas/*.yml',
     './src/docs/paths/*.yaml',
   ],
 };

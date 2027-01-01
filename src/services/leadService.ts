@@ -10,11 +10,13 @@ import { leadCrypto } from "../utils/leadCrypto";
 import { assertLeadRateLimit } from "../utils/leadRateLimit";
 import { verifyTurnstile } from "../utils/turnstile";
 import {
+  type LeadBatchStatusInput,
   type LeadCreateInput,
   type LeadListFilters,
   type LeadStatusInput,
   leadCreateSchema,
   leadEnrichSchema,
+  leadIdSchema,
   leadValidationError,
 } from "../validations/leadValidation";
 import { listPagination } from "../validations/ownerListValidation";
@@ -26,9 +28,7 @@ const RETAIN_DAYS = 365;
 // ponytail: busca textual decifra em memória (ADR-19); acima disso, repensar o índice.
 const MAX_SEARCH_LEADS = 2000;
 
-const OBJECT_ID = /^[a-f\d]{24}$/i;
-
-const isObjectId = (id: string) => OBJECT_ID.test(id);
+const isObjectId = (id: string) => leadIdSchema.safeParse(id).success;
 /** As mesmas chaves que `leadNotifier.ts` olha antes de agradecer. */
 const thanksEnabled = () => isEmailConfigured() && env.LEAD_CONFIRMATION_ENABLED;
 const newToken = () => randomBytes(32).toString("base64url");
@@ -50,7 +50,22 @@ function isBot(body: unknown): boolean {
 
 function toSummary(lead: DecryptedLead) {
   const { id, kind, name, company, serviceTitle, language, status, spamCheck, notifyStatus, createdAt, enrichedAt } = lead;
-  return { id, kind, name, company, serviceTitle, language, status, spamCheck, notifyStatus, createdAt, enrichedAt };
+  const subject = serviceTitle || lead.serviceOther || (kind === "recruiter" ? "Recrutamento" : "Projeto");
+  const message = (kind === "recruiter" ? lead.message : lead.description) ?? "";
+  const snippet = Array.from(message.replace(/\s+/g, " ").trim()).slice(0, 140).join("");
+  return { id, kind, name, company, serviceTitle, subject, snippet, language, status, spamCheck, notifyStatus, createdAt, enrichedAt };
+}
+
+function statusChange({ status, archivedReason }: LeadStatusInput): Prisma.leadUpdateManyMutationInput {
+  const now = new Date();
+  return {
+    status,
+    archivedReason: status === "archived" ? (archivedReason ?? "other") : null,
+    ...(status === "new" && { seenAt: null }),
+    ...(status === "seen" && { seenAt: now }),
+    ...(status === "replied" && { repliedAt: now }),
+    archivedAt: status === "archived" ? now : null,
+  };
 }
 
 export class LeadService {
@@ -191,15 +206,25 @@ export class LeadService {
     return lead;
   }
 
-  async updateStatus(id: string, ownerId: string, { status, archivedReason }: LeadStatusInput) {
-    const now = new Date();
-    return await this.change(id, ownerId, {
-      status,
-      archivedReason: status === "archived" ? (archivedReason ?? "other") : null,
-      ...(status === "seen" && { seenAt: now }),
-      ...(status === "replied" && { repliedAt: now }),
-      archivedAt: status === "archived" ? now : null,
-    });
+  async updateStatus(id: string, ownerId: string, input: LeadStatusInput) {
+    return await this.change(id, ownerId, statusChange(input));
+  }
+
+  async updateBatchStatus(ownerId: string, { ids, ...input }: LeadBatchStatusInput) {
+    const data = statusChange(input);
+    const results = await Promise.all(
+      ids.map(async (id) => {
+        try {
+          if (isObjectId(id) && (await this.repository.update(id, ownerId, data))) {
+            return { id, ok: true as const };
+          }
+          return { id, ok: false as const, status: 404, error: "Lead não encontrado" };
+        } catch {
+          return { id, ok: false as const, status: 500, error: "Erro ao atualizar o lead" };
+        }
+      })
+    );
+    return { results };
   }
 
   /** Registro explícito de nova finalidade (contrato), por mais 12 meses (ADR-09). */

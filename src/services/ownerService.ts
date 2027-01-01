@@ -49,7 +49,6 @@ export class OwnerService {
       avatar: optimizeCloudinary(owner.avatar || ""),
       about: owner.about,
       occupation: owner.occupation,
-      birthDate: owner.birthDate,
       cvLinkPT: owner.cvLinkPT || null,
       cvLinkEN: owner.cvLinkEN || null,
       tagline: owner.tagline,

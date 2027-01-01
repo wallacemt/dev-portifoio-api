@@ -37,7 +37,6 @@ paths:
                 - password
                 - about
                 - occupation
-                - birthDate
               properties:
                 name:
                   type: string
@@ -104,10 +103,6 @@ paths:
                       occupation:
                         type: string
                         example: "Desenvolvedor Full Stack"
-                      birthDate:
-                        type: string
-                        format: date-time
-                        example: "1990-05-15T00:00:00.000Z"
                       token:
                         type: string
                         example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."

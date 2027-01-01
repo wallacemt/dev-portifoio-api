@@ -1,0 +1,51 @@
+paths:
+  /services/owner/{ownerId}:
+    get:
+      tags: [Services]
+      summary: Lista os serviços do dono
+      description: |
+        `price` sai na moeda do idioma. Sem `language` ou com `pt`, vale o preço em reais (`R$`).
+        Nos outros idiomas, vale o preço próprio em dólar (`USD`), que não é conversão de câmbio;
+        o serviço sem os dois valores em dólar continua em reais.
+        Exiba sempre `price`: `priceMin`, `priceMax` e `currency` são o cadastro em reais.
+      security: []
+      parameters:
+        - in: path
+          name: ownerId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: language
+          schema: { type: string, enum: [pt, en, es, fr, it, ja, ko, zh] }
+      responses:
+        "200":
+          description: Serviços, ligações entre eles e textos da tela
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [services, connections, texts]
+                properties:
+                  services:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, sId, title, description, price]
+                      properties:
+                        id: { type: string }
+                        sId: { type: string }
+                        title: { type: string }
+                        description: { type: string }
+                        price:
+                          type: object
+                          required: [min, max, currency]
+                          properties:
+                            min: { type: integer }
+                            max: { type: integer }
+                            currency: { type: string, enum: ["R$", USD] }
+                  connections:
+                    type: array
+                    items: { type: object }
+                  texts: { type: object }
+        "400":
+          description: ID de dono inválido

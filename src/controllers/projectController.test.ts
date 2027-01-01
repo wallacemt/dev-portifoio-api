@@ -23,6 +23,9 @@ const fakeProject = {
   activate: true,
   lastUpdate: null,
   umamiWebsiteId: "secret-website-id",
+  stackName: "private-stack",
+  containerNames: ["private-container"],
+  healthUrl: "https://example.com/private-health",
   ownerId: "owner-1",
   createdAt: new Date("2026-01-01"),
 };
@@ -75,12 +78,15 @@ describe("GET /projects/owner/:ownerId (AC-15)", () => {
     jest.restoreAllMocks();
   });
 
-  it("keeps the Umami website id out of the public payload (#39)", async () => {
+  it("mantém os campos de operações e do Umami fora da resposta pública", async () => {
     await withFakeNoTranslations(() =>
       withFakeProjectRepository(async () => {
         const response = await request(buildApp()).get("/projects/owner/owner-1");
         expect(response.status).toBe(200);
         expect(response.text).not.toContain("secret-website-id");
+        expect(response.body.projects[0]).not.toHaveProperty("stackName");
+        expect(response.body.projects[0]).not.toHaveProperty("containerNames");
+        expect(response.body.projects[0]).not.toHaveProperty("healthUrl");
       })
     );
   });

@@ -34,6 +34,10 @@ export const BASELINE_PRICING: OwnerPricing = {
 export const currencyFor = (language: string | undefined): "BRL" | "USD" =>
   !language || language === "pt" ? "BRL" : "USD";
 
+export function getPricingReviewDate(pricing: OwnerPricing = BASELINE_PRICING): Date {
+  return new Date(pricing.lastMarketReview.getTime() + pricing.reviewIntervalDays * DAY_MS);
+}
+
 export class PricingService {
   private async currentPricing(ownerId?: string): Promise<OwnerPricing> {
     // Rotas públicas não recebem ownerId: o portfólio tem um único dono.
@@ -59,7 +63,7 @@ export class PricingService {
     for (const { budgetRange } of answers) {
       if (budgetRange) leadBudgetStats[budgetRange] = (leadBudgetStats[budgetRange] ?? 0) + 1;
     }
-    const nextReviewAt = new Date(pricing.lastMarketReview.getTime() + pricing.reviewIntervalDays * DAY_MS);
+    const nextReviewAt = getPricingReviewDate(pricing);
     return { pricing: { ...pricing, nextReviewAt }, leadBudgetStats };
   }
 

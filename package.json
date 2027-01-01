@@ -1,6 +1,6 @@
 {
   "name": "ws-portifolio-backend",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "",
   "scripts": {
     "dev": "bun run lint:fix && bun run --watch src/app.ts",
@@ -10,6 +10,12 @@
     "db:generate": "bunx prisma generate",
     "db:studio": "bunx prisma studio",
     "db:seed": "bun run ./src/prisma/seed.ts",
+    "local:up": "bun --no-env-file src/prisma/localCommands.ts up",
+    "local:down": "bun --no-env-file src/prisma/localCommands.ts down",
+    "local:db": "bun --no-env-file src/prisma/localCommands.ts db",
+    "local:seed": "bun --no-env-file src/prisma/localCommands.ts seed",
+    "local:dev": "bun --no-env-file src/prisma/localCommands.ts dev",
+    "local:ops": "bun --no-env-file src/prisma/localCommands.ts ops",
     "build": "bunx prisma generate && bunx tsc -p tsconfig.build.json",
     "start": "bun dist/src/app.js",
     "worker": "bun run src/worker-entry.ts",

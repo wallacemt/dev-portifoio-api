@@ -93,15 +93,23 @@ export const leadEnrichSchema = z
   })
   .strict();
 
-export const leadStatusSchema = z
+export const leadIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
+
+const leadStatusFields = z
   .object({
     status: z.enum(["new", "seen", "replied", "archived"]),
     archivedReason: z.enum(["spam", "no_fit", "other"]).optional(),
   })
-  .strict()
-  .refine((data) => data.status === "archived" || !data.archivedReason, {
-    message: "O motivo só se aplica a leads arquivados",
-  });
+  .strict();
+
+const hasValidArchivedReason = (data: z.infer<typeof leadStatusFields>) => data.status === "archived" || !data.archivedReason;
+const archivedReasonError = { message: "O motivo só se aplica a leads arquivados" };
+
+export const leadStatusSchema = leadStatusFields.refine(hasValidArchivedReason, archivedReasonError);
+
+export const leadBatchStatusSchema = leadStatusFields
+  .extend({ ids: z.array(leadIdSchema).min(1).max(50) })
+  .refine(hasValidArchivedReason, archivedReasonError);
 
 export const leadListSchema = ownerListSchema.extend({
   status: z.enum(["new", "seen", "replied", "archived"]).optional(),
@@ -116,6 +124,7 @@ export const leadListSchema = ownerListSchema.extend({
 
 export type LeadCreateInput = z.infer<typeof leadCreateSchema>;
 export type LeadEnrichInput = z.infer<typeof leadEnrichSchema>;
+export type LeadBatchStatusInput = z.infer<typeof leadBatchStatusSchema>;
 export type LeadStatusInput = z.infer<typeof leadStatusSchema>;
 export type LeadListFilters = z.infer<typeof leadListSchema>;
 

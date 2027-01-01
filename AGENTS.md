@@ -50,6 +50,8 @@ bun run worker
 - **Erros:** lance `Exception(mensagem, status)`. O controller captura e responde com `errorFilter`. Mensagens em português.
 - **Autorização:** rota privada usa `AuthPolice`. Confira também se o registro pertence a `req.userId`.
 - **Variável nova:** entra em `src/env.ts` e em `.env.example`. As opcionais usam `optionalText`, porque o Portainer envia texto vazio quando não há valor. Integração sem credencial fica desligada, sem derrubar a API.
+- **Operações:** `GET /operations/private/overview` lê a infraestrutura (hoje o Portainer, por `CMS_API_URL`, `CMS_API_KEY` e `CMS_ENVIRONMENT_ID`) e o Alertmanager quando configurados. `stackName`, `containerNames` e `healthUrl` ficam nas rotas privadas de projetos.
+- **Preço dos serviços:** em português vale o preço em reais; nos outros idiomas, `priceMinUsd`/`priceMaxUsd`, próprios e não convertidos (sem os dois, fica em reais). Banco já existente: `bun run src/prisma/fillServiceUsdPrices.ts` só simula; `--aplicar` grava.
 - **Cache:** use `cachedJson`. Redis fora do ar nunca pode derrubar uma leitura.
 - **Texto fixo da interface:** a chave precisa existir nos 8 arquivos de `src/i18n/`; um teste compara todos com `pt.json`.
 - **Conteúdo do banco:** é escrito em português. Ao salvar, chame `enqueueTranslation`; ao ler, `applyTranslations`.

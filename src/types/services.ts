@@ -20,6 +20,8 @@ export interface Service {
   priceMin: number;
   priceMax: number;
   currency: string;
+  priceMinUsd?: number | null;
+  priceMaxUsd?: number | null;
   createdAt: Date;
   updatedAt: Date;
   ownerId: string;

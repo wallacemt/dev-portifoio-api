@@ -32,7 +32,7 @@ export const ownerSchema = z.object({
 
   birthDate: z.date().refine((val) => val < new Date(), {
     message: 'A data de nascimento deve ser anterior à data atual',
-  }),
+  }).optional(),
 });
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, { message: 'ID de projeto inválido' });
