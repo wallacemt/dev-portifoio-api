@@ -1,5 +1,6 @@
 //biome-ignore-all lint: using for devlopment env
 import { PrismaClient } from "@prisma/client";
+import { SERVICE_USD_PRICES } from "./serviceUsdPrices";
 
 const prisma = new PrismaClient();
 
@@ -90,7 +91,7 @@ async function main() {
   const services = await Promise.all(
     servicesData.map(async (service) => {
       return await prisma.service.create({
-        data: service,
+        data: { ...service, ...SERVICE_USD_PRICES[service.sId] },
       });
     })
   );

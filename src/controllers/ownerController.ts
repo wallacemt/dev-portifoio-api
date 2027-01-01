@@ -43,6 +43,7 @@ export class OwnerController {
     this.routerPrivate.post('/set-secret-word', this.postSecretWord.bind(this));
     this.routerPrivate.get('/analysis', this.getOwnerAnalysis.bind(this));
     this.routerPrivate.get('/overview', this.getOverview.bind(this));
+    this.routerPrivate.get('/notifications', this.getNotifications.bind(this));
     this.routerPrivate.get('/project-visits', this.getProjectVisits.bind(this));
     this.routerPrivate.get('/pricing', this.getPricing.bind(this));
     this.routerPrivate.put('/pricing', this.updatePricing.bind(this));
@@ -125,6 +126,15 @@ export class OwnerController {
   async getOverview(req: Request, res: Response) {
     try {
       res.status(200).json(await this.overviewService.getOverview(req.userId));
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async getNotifications(req: Request, res: Response) {
+    try {
+      res.set("Cache-Control", "private, no-store");
+      res.status(200).json(await this.overviewService.getNotifications(req.userId));
     } catch (error) {
       errorFilter(error, res);
     }

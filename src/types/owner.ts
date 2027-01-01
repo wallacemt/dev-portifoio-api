@@ -8,7 +8,7 @@ export interface OwnerDataRequest {
   avatar?: string;
   about: string;
   occupation: string;
-  birthDate: Date;
+  birthDate?: Date;
   cvLinkPT?: string;
   cvLinkEN?: string;
 }
@@ -39,7 +39,6 @@ export interface OwnerDataResponse {
   avatar: string | null;
   about: string;
   occupation: string;
-  birthDate: Date;
   cvLinkPT: string | null;
   cvLinkEN: string | null;
   token?: string;

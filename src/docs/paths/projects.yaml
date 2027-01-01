@@ -287,7 +287,7 @@ paths:
         500:
           description: "Erro interno do servidor"
 
-  /projects/{id}/handle-activate:
+  /projects/private/{id}/handle-activate:
     put:
       tags:
         - Projects
@@ -336,7 +336,23 @@ paths:
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
       responses:
-        '200': { description: "Projeto + `umami { configured, websiteId, snippet }` e `captureAvailable`" }
+        '200':
+          description: Projeto com configuração de operações, Umami e disponibilidade da captura.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PrivateProject"
+                  - type: object
+                    properties:
+                      captureAvailable:
+                        type: boolean
+                      umami:
+                        type: object
+                        properties:
+                          configured: { type: boolean }
+                          websiteId: { type: string, nullable: true }
+                          snippet: { type: string, nullable: true }
         '404': { description: Projeto não encontrado }
   /projects/private/umami/websites:
     get:

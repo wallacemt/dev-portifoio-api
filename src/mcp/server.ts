@@ -29,7 +29,7 @@ import { badgeSchema, certificationFields } from "../validations/badgesValidatio
 import { experienceFields } from "../validations/experienceValidation";
 import { formationSchema } from "../validations/formationValidation";
 import { interestFields, interestReorderSchema } from "../validations/interestValidation";
-import { leadStatusSchema } from "../validations/leadValidation";
+import { leadBatchStatusSchema, leadStatusSchema } from "../validations/leadValidation";
 import { ownerSchemaOptional } from "../validations/ownerValidations";
 import { portraitFields, portraitReorderSchema } from "../validations/portraitValidation";
 import { pricingSchema } from "../validations/pricingValidation";
@@ -293,7 +293,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     },
     async (id, { techs, ...patch }) => {
       await insights.getProject(id, ownerId);
-      return await projects.updateProject({ ...patch, ...(techs ? { techs: lowercase(techs) } : {}), lastUpdate: new Date() }, id);
+      return await projects.updateProject({ ...patch, ...(techs ? { techs: lowercase(techs) } : {}), lastUpdate: new Date() }, id, ownerId);
     },
     "Sem previewImage, um projeto novo com `deployment` recebe a capa por captura automática da página inicial. `landing` é a página de apresentação, quando não é a do deploy."
   );
@@ -366,7 +366,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     { title: "Mostrar ou ocultar um projeto", input: z.object({ id: objectId, visible: z.boolean() }), write: true },
     async ({ id, visible }) => {
       const { activate } = await insights.getProject(id, ownerId);
-      if (activate !== visible) await projects.handleActivateOrDesactivateProject(id);
+      if (activate !== visible) await projects.handleActivateOrDesactivateProject(id, ownerId);
       return { id, visible };
     }
   );
@@ -473,7 +473,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
       "list_leads",
       {
         title: "Listar contatos recebidos",
-        description: "Mais recentes primeiro, em resumo; use get_lead para ler tudo. `search` procura em nome, empresa e e-mail.",
+        description: "Mais recentes primeiro, com assunto e trecho; use get_lead para ler tudo. `search` procura em nome, empresa e e-mail.",
         input: z.object({
           status: leadStatus.optional(),
           kind: z.enum(["project", "recruiter"]).optional(),
@@ -493,7 +493,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
       "update_lead_status",
       {
         title: "Mudar a situação de um contato",
-        description: "`replied` só registra que o dono respondeu; nada é enviado. `archivedReason` só vale com archived.",
+        description: "`replied` só registra que o dono respondeu; nada é enviado. `new` marca como não lido. `archivedReason` só vale com archived.",
         input: z.object({ id: objectId, status: leadStatus, archivedReason: z.enum(["spam", "no_fit", "other"]).optional() }),
         write: true,
       },
@@ -502,6 +502,20 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
         if (!parsed.success) throw new Exception(parsed.error.issues[0]?.message ?? "Status inválido", 400);
         const { status, archivedReason } = await leads.updateStatus(id, ownerId, parsed.data);
         return { id, status, archivedReason };
+      }
+    );
+    tool(
+      "update_lead_status_batch",
+      {
+        title: "Mudar a situação de contatos em lote",
+        description: "Aplica a mesma situação a até 50 contatos e devolve o resultado de cada um.",
+        input: leadBatchStatusSchema.innerType(),
+        write: true,
+      },
+      async (input) => {
+        const parsed = leadBatchStatusSchema.safeParse(input);
+        if (!parsed.success) throw new Exception("Lote de status inválido", 400);
+        return await leads.updateBatchStatus(ownerId, parsed.data);
       }
     );
   }

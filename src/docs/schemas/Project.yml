@@ -79,7 +79,32 @@ components:
           example: "64f123abc456def789012345"
           description: "ID do proprietário do projeto"
 
+    ProjectOperationsSettings:
+      type: object
+      properties:
+        stackName:
+          type: string
+          nullable: true
+          description: Nome da stack no Portainer. Vazio ou null limpa o campo.
+        containerNames:
+          type: array
+          items:
+            type: string
+          description: Nomes exatos dos containers esperados. Uma lista vazia limpa o campo.
+        healthUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: URL pública HTTP ou HTTPS sem credenciais. Vazio ou null limpa o campo.
+
+    PrivateProject:
+      allOf:
+        - $ref: "#/components/schemas/Project"
+        - $ref: "#/components/schemas/ProjectOperationsSettings"
+
     CreateProject:
+      allOf:
+        - $ref: "#/components/schemas/ProjectOperationsSettings"
       type: object
       required:
         - title
@@ -134,6 +159,8 @@ components:
           description: "URLs de vídeos do YouTube (watch, youtu.be, /embed/ ou /shorts/), máximo 5"
 
     UpdateProject:
+      allOf:
+        - $ref: "#/components/schemas/ProjectOperationsSettings"
       type: object
       description: "Todos os campos são opcionais para atualização"
       properties:
@@ -221,7 +248,7 @@ components:
           type: string
           example: "Projeto criado com sucesso"
         projectCreated:
-          $ref: "#/components/schemas/Project"
+          $ref: "#/components/schemas/PrivateProject"
 
     ProjectUpdateResponse:
       type: object
@@ -230,7 +257,7 @@ components:
           type: string
           example: "Projeto atualizado com sucesso"
         projectUpdated:
-          $ref: "#/components/schemas/Project"
+          $ref: "#/components/schemas/PrivateProject"
 
     ProjectDeleteResponse:
       type: object
@@ -246,4 +273,4 @@ components:
           type: string
           example: "Projeto atualizado com sucesso"
         project:
-          $ref: "#/components/schemas/Project"
+          $ref: "#/components/schemas/PrivateProject"

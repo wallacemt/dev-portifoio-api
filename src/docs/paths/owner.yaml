@@ -57,11 +57,6 @@ paths:
                     type: string
                     example: "Desenvolvedor Full Stack"
                     description: "Ocupação profissional do owner"
-                  birthDate:
-                    type: string
-                    format: date-time
-                    example: "1990-05-15T00:00:00.000Z"
-                    description: "Data de nascimento do owner"
                   tagline: { type: string, nullable: true, maxLength: 160 }
                   manifesto: { type: string, nullable: true, maxLength: 200 }
                   responseTimeHours: { type: integer, minimum: 1, maximum: 168, default: 24 }
@@ -192,6 +187,7 @@ paths:
                       birthDate:
                         type: string
                         format: date-time
+                        nullable: true
                         example: "1990-05-15T00:00:00.000Z"
                         description: "Data de nascimento atualizada"
         '400':
@@ -330,6 +326,42 @@ paths:
         - bearerAuth: []
       responses:
         '200': { description: "`{ newLeads, pendingReviews, projects, heroMissing, translations, overdueCertifications, pricingReviewDue }`" }
+        '401': { description: Token de autenticação ausente ou inválido }
+  /owner/private/notifications:
+    get:
+      tags: [Owner]
+      summary: Lista as pendências do sino do painel
+      description: |
+        Um item por tipo de pendência, do mais recente ao mais antigo.
+        O ID depende do tipo, da data mais recente e da quantidade.
+        O painel guarda no aparelho os IDs que já foram vistos.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista vazia quando não há pendências
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, type, severity, title, count, date, href]
+                  properties:
+                    id: { type: string }
+                    type:
+                      type: string
+                      enum: [new_leads, pending_reviews, failed_translations, failed_lead_notifications, overdue_certifications, pricing_review_due]
+                    severity: { type: string, enum: [info, warning, error] }
+                    title: { type: string }
+                    count: { type: integer, minimum: 1 }
+                    date:
+                      type: string
+                      format: date-time
+                      description: Data do contato, da avaliação, da atualização da falha ou do prazo vencido mais recente do grupo.
+                    href:
+                      type: string
+                      enum: [/owner/leads, /owner/reviews, /owner/integrations, /owner/education, /owner/account]
         '401': { description: Token de autenticação ausente ou inválido }
   /owner/private/project-visits:
     get:

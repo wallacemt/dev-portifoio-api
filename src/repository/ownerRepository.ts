@@ -33,6 +33,7 @@ export class OwnerRepository {
   async createOwner(owner: OwnerDataRequest) {
     return await prisma.owner.create({
       data: { ...owner },
+      select: { id: true, name: true, email: true, avatar: true, about: true, occupation: true, cvLinkPT: true, cvLinkEN: true },
     });
   }
 

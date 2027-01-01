@@ -51,6 +51,7 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Lead GET /": tool("list_leads"),
   "Lead GET /stats": tool("get_lead_stats"),
   "Lead GET /:id": tool("get_lead"),
+  "Lead PUT /status/batch": tool("update_lead_status_batch"),
   "Lead PUT /:id/status": tool("update_lead_status"),
   "Lead PUT /:id/retain": skip("Guardar dados pessoais por mais tempo é decisão do dono (ADR-09)"),
   "Lead POST /:id/resend-notification": skip("Reenvio de e-mail só no painel admin"),
@@ -63,10 +64,13 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "McpToken POST /create": CREDENTIAL,
   "McpToken DELETE /:id/delete": CREDENTIAL,
 
+  "Operations GET /overview": skip("Dados da infraestrutura só no painel admin"),
+
   "Owner PUT /update": tool("update_profile"),
   "Owner POST /set-secret-word": CREDENTIAL,
   "Owner GET /analysis": tool("get_overview"),
   "Owner GET /overview": tool("get_overview"),
+  "Owner GET /notifications": skip("Lista do sino do painel; o MCP já consulta pendências com get_overview"),
   "Owner GET /project-visits": tool("get_project_visits"),
   "Owner GET /pricing": tool("get_pricing"),
   "Owner PUT /pricing": tool("update_pricing"),

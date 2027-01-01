@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { OwnerRepository } from "../repository/ownerRepository";
 import { TranslationRepository } from "../translation/translationRepository";
+import { ownerSchema } from "../validations/ownerValidations";
 import { OwnerService } from "./ownerService";
 
 const base = {
@@ -45,6 +46,7 @@ describe("OwnerService hero (Blueprint-003, F1-B)", () => {
     expect(owner.availability).toEqual({ status: "available", openTo: ["freelance", "job"] });
     expect(owner.heroHighlight).toBeNull();
     expect(owner).not.toHaveProperty("password");
+    expect(owner).not.toHaveProperty("birthDate");
   });
 
   it("serves the translated tagline and highlight caption, keeping the numbers (AC-H1)", async () => {
@@ -73,6 +75,7 @@ describe("OwnerService hero (Blueprint-003, F1-B)", () => {
     expect(update.mock.calls[0]?.[0]).toEqual({ tagline: "Nova" });
     expect(updated).not.toHaveProperty("password");
     expect(updated).not.toHaveProperty("secretWord");
+    expect(updated.birthDate).toEqual(base.birthDate);
   });
 
   it.each([
@@ -84,4 +87,11 @@ describe("OwnerService hero (Blueprint-003, F1-B)", () => {
   ])("rejects %j", async (body) => {
     await expect(new OwnerService().updateOwner(body, base.id)).rejects.toMatchObject({ status: 400 });
   });
+});
+
+it("aceita cadastro sem data de nascimento e valida a data quando informada", () => {
+  const input = { name: base.name, email: base.email, password: "senha-de-teste", about: base.about, occupation: base.occupation };
+  expect(ownerSchema.parse(input)).not.toHaveProperty("birthDate");
+  expect(ownerSchema.parse({ ...input, birthDate: base.birthDate }).birthDate).toEqual(base.birthDate);
+  expect(ownerSchema.safeParse({ ...input, birthDate: new Date("2099-01-01") }).success).toBe(false);
 });

@@ -89,7 +89,7 @@ export class ProjectController {
     try {
       const project: UpdateProjec = req.body;
       project.lastUpdate = new Date();
-      const projectUpdated = await this.projectService.updateProject(project, req.params.id || "");
+      const projectUpdated = await this.projectService.updateProject(project, req.params.id || "", req.userId);
       res.status(200).json({ message: "Projeto atualizado com sucesso", projectUpdated });
     } catch (error) {
       errorFilter(error, res);
@@ -105,7 +105,7 @@ export class ProjectController {
   }
   async handleActivate(req: Request, res: Response) {
     try {
-      const project = await this.projectService.handleActivateOrDesactivateProject(req.params.id || "");
+      const project = await this.projectService.handleActivateOrDesactivateProject(req.params.id || "", req.userId);
       res.status(200).json({ message: "Projeto atualizado com sucesso", project });
     } catch (error) {
       errorFilter(error, res);

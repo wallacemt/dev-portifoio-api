@@ -4,7 +4,7 @@ import { LeadService } from "../services/leadService";
 import { clientIp } from "../utils/clientIp";
 import { Exception } from "../utils/exception";
 import errorFilter from "../utils/isCustomError";
-import { leadListSchema, leadStatusSchema } from "../validations/leadValidation";
+import { leadBatchStatusSchema, leadListSchema, leadStatusSchema } from "../validations/leadValidation";
 import { parseOwnerList } from "../validations/ownerListValidation";
 
 function sendError(error: unknown, res: Response) {
@@ -28,6 +28,7 @@ export class LeadController {
     this.routerPrivate.get("/stats", this.stats.bind(this));
     this.routerPrivate.delete("/by-email", this.deleteByEmail.bind(this));
     this.routerPrivate.get("/:id", this.findById.bind(this));
+    this.routerPrivate.put("/status/batch", this.updateBatchStatus.bind(this));
     this.routerPrivate.put("/:id/status", this.updateStatus.bind(this));
     this.routerPrivate.put("/:id/retain", this.retain.bind(this));
     this.routerPrivate.post("/:id/resend-notification", this.resendNotification.bind(this));
@@ -90,6 +91,16 @@ export class LeadController {
       if (!parsed.success) throw new Exception(parsed.error.issues[0]?.message ?? "Status inválido", 400);
       const lead = await this.leadService.updateStatus(req.params.id || "", req.userId, parsed.data);
       res.status(200).json({ message: "Lead atualizado com sucesso", lead });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+
+  async updateBatchStatus(req: Request, res: Response) {
+    try {
+      const parsed = leadBatchStatusSchema.safeParse(req.body);
+      if (!parsed.success) throw new Exception("Lote de status inválido", 400);
+      res.status(200).json(await this.leadService.updateBatchStatus(req.userId, parsed.data));
     } catch (error) {
       errorFilter(error, res);
     }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { env } from "../env";
 import { prisma } from "../prisma/prismaClient";
-import { LeadRepository } from "../repository/leadRepository";
+import { encryptLeadFields, LeadRepository } from "../repository/leadRepository";
 import { pricingSchema } from "../validations/pricingValidation";
 import { LeadService } from "./leadService";
 import { BASELINE_PRICING } from "./pricingService";
@@ -102,6 +102,34 @@ describe("LeadService.create (ADR-04)", () => {
     });
     await send();
     expect(create.mock.calls[0]?.[0].spamCheck).toBe("unverified");
+  });
+});
+
+describe("LeadService.list", () => {
+  it("monta assunto e trecho em uma linha a partir dos campos decifrados", async () => {
+    const message = `  Olá\r\n\t mundo ${"😀".repeat(140)}  `;
+    const encrypted = encryptLeadFields({ description: message });
+    const rows = [
+      { id: "1", kind: "project", serviceTitle: "Site", ...encrypted },
+      { id: "2", kind: "project", ...encryptLeadFields({ serviceOther: "Loja", description: "Uma\n loja virtual" }) },
+      { id: "3", kind: "recruiter", ...encryptLeadFields({ message: "Podemos\r\n conversar?" }) },
+      { id: "4", kind: "recruiter", message: null },
+      { id: "5", kind: "project", serviceTitle: null, serviceOther: null },
+    ];
+    expect(encrypted.description).not.toBe(message);
+    stub(prisma.lead, "findMany", async () => rows);
+    stub(prisma.lead, "count", async () => rows.length);
+
+    const { leads } = await new LeadService().list("owner", {});
+    expect(leads.map(({ subject, snippet }) => ({ subject, snippet }))).toEqual([
+      { subject: "Site", snippet: `Olá mundo ${"😀".repeat(130)}` },
+      { subject: "Loja", snippet: "Uma loja virtual" },
+      { subject: "Recrutamento", snippet: "Podemos conversar?" },
+      { subject: "Recrutamento", snippet: "" },
+      { subject: "Projeto", snippet: "" },
+    ]);
+    expect(leads[0]).not.toHaveProperty("description");
+    expect(leads[2]).not.toHaveProperty("message");
   });
 });
 

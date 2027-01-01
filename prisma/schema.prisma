@@ -15,7 +15,7 @@ model owner {
   avatar     String?
   about      String
   occupation String
-  birthDate  DateTime
+  birthDate  DateTime?
   cvLinkPT   String?
   cvLinkEN   String?
   secretWord String?
@@ -158,6 +158,9 @@ model project {
   activate        Boolean   @default(true)
   lastUpdate      DateTime?
   umamiWebsiteId  String? // nunca sai nas rotas públicas
+  stackName       String?
+  containerNames  String[]  @default([])
+  healthUrl       String?
   ownerId         String
   createdAt       DateTime  @default(now())
 }
@@ -329,6 +332,8 @@ model service {
   priceMin        Int
   priceMax        Int
   currency        String
+  priceMinUsd     Int? // preço próprio em dólar, não é câmbio; sem os dois, vale o preço acima
+  priceMaxUsd     Int?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   ownerId         String

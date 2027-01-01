@@ -14,6 +14,9 @@ export interface CreateProject {
   videos?: string[];
   previewImage: string;
   logoUrl?: string | null;
+  stackName?: string | null;
+  containerNames?: string[];
+  healthUrl?: string | null;
   lastUpdate: Date;
   ownerId: string;
 }

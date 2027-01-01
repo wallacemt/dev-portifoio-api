@@ -73,7 +73,41 @@ paths:
         - { in: query, name: page, schema: { type: integer } }
         - { in: query, name: limit, schema: { type: integer } }
       responses:
-        '200': { description: "`{ leads, meta }`" }
+        '200':
+          description: Lista paginada no formato `{ leads, meta }`. Cada resumo inclui assunto e trecho da mensagem.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [leads, meta]
+                properties:
+                  leads:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, kind, name, company, serviceTitle, subject, snippet, language, status, spamCheck, notifyStatus, createdAt, enrichedAt]
+                      properties:
+                        id: { type: string }
+                        kind: { type: string, enum: [project, recruiter] }
+                        name: { type: string }
+                        company: { type: string, nullable: true }
+                        serviceTitle: { type: string, nullable: true }
+                        subject: { type: string, description: Nome do serviço ou tipo de contato }
+                        snippet: { type: string, maxLength: 140, description: Trecho em uma linha ou texto vazio se não houver mensagem }
+                        language: { type: string }
+                        status: { type: string, enum: [new, seen, replied, archived] }
+                        spamCheck: { type: string, enum: [passed, unverified] }
+                        notifyStatus: { type: string, enum: [pending, sent, failed] }
+                        createdAt: { type: string, format: date-time }
+                        enrichedAt: { type: string, format: date-time, nullable: true }
+                  meta:
+                    type: object
+                    required: [page, limit, total, hasNextPage]
+                    properties:
+                      page: { type: integer }
+                      limit: { type: integer }
+                      total: { type: integer }
+                      hasNextPage: { type: boolean }
   /leads/private/stats:
     get:
       tags: [Leads]
@@ -89,10 +123,60 @@ paths:
       responses:
         '200': { description: Lead }
         '404': { description: Não encontrado }
+  /leads/private/status/batch:
+    put:
+      tags: [Leads]
+      summary: Aplica o mesmo status a até 50 leads do dono autenticado
+      description: |
+        `new` limpa `seenAt`. `archivedReason` só vale com `archived`.
+        Os resultados seguem a ordem dos IDs enviados. Um ID inexistente ou de outro dono recebe 404 no resultado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids, status]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
+                status: { type: string, enum: [new, seen, replied, archived] }
+                archivedReason: { type: string, enum: [spam, no_fit, other] }
+      responses:
+        '200':
+          description: Resultado de cada ID, inclusive quando há falhas no lote
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      oneOf:
+                        - type: object
+                          required: [id, ok]
+                          properties:
+                            id: { type: string }
+                            ok: { type: boolean, enum: [true] }
+                        - type: object
+                          required: [id, ok, status, error]
+                          properties:
+                            id: { type: string }
+                            ok: { type: boolean, enum: [false] }
+                            status: { type: integer, enum: [404, 500] }
+                            error: { type: string }
+        '400': { description: Lote de status inválido }
+        '401': { description: Autenticação ausente ou inválida }
   /leads/private/{id}/status:
     put:
       tags: [Leads]
-      summary: Muda o status; `archivedReason` só com `archived`
+      summary: Muda o status
+      description: "`new` limpa `seenAt`. `archivedReason` só vale com `archived`."
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
       responses:
