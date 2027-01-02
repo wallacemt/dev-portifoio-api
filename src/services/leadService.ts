@@ -8,7 +8,7 @@ import { type DecryptedLead, LeadRepository } from "../repository/leadRepository
 import { Exception } from "../utils/exception";
 import { leadCrypto } from "../utils/leadCrypto";
 import { assertLeadRateLimit } from "../utils/leadRateLimit";
-import { verifyTurnstile } from "../utils/turnstile";
+import { TURNSTILE_ACTIONS, verifyTurnstile } from "../utils/turnstile";
 import {
   type LeadBatchStatusInput,
   type LeadCreateInput,
@@ -82,7 +82,7 @@ export class LeadService {
     if (!parsed.success) throw leadValidationError(parsed.error);
     const input = parsed.data;
 
-    const captcha = await verifyTurnstile(input.turnstileToken, ip);
+    const captcha = await verifyTurnstile(input.turnstileToken, ip, TURNSTILE_ACTIONS.lead);
     if (captcha === "invalid") throw new Exception("captcha", 403, { code: "invalid" });
     // Depois da verificação: uma recusa não gasta os envios de quem escreveu.
     await assertLeadRateLimit("email", crypto.hmac(input.email));

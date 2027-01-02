@@ -95,6 +95,61 @@ paths:
                     type: string
                     example: "Erro interno do servidor"
 
+  /owner/{ownerId}/verify-secret-word:
+    post:
+      tags:
+        - Owner
+      summary: Conferir a palavra secreta
+      description: Primeira etapa da entrada do painel
+      security: []
+      parameters:
+        - name: ownerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - secretWord
+              properties:
+                secretWord:
+                  type: string
+                turnstileToken:
+                  type: string
+                  maxLength: 2048
+                  description: "Token do Cloudflare Turnstile (action `owner-secret`), de uso único. Exigido só quando a API tem `TURNSTILE_SECRET_KEY`."
+      responses:
+        '200':
+          description: Palavra conferida; `isValid` diz se está certa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  status:
+                    type: integer
+                  isValid:
+                    type: boolean
+        '403':
+          description: Verificação do Turnstile ausente ou recusada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    example: "captcha"
+
   /owner/update:
     put:
       tags:

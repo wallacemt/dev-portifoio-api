@@ -1,3 +1,5 @@
+import { turnstilePolice } from '../middleware/turnstilePolice';
+import { TURNSTILE_ACTIONS } from '../utils/turnstile';
 import { type Request, type Response, Router } from 'express';
 import AuthPolice from '../middleware/authPolice';
 import { OwnerService } from '../services/ownerService';
@@ -34,6 +36,7 @@ export class OwnerController {
     this.routerPublic.get('/:ownerId', this.getOwner.bind(this));
     this.routerPublic.post(
       '/:ownerId/verify-secret-word',
+      turnstilePolice(TURNSTILE_ACTIONS.ownerSecret),
       this.postverifySecretWord.bind(this)
     );
   }
