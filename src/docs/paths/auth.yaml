@@ -23,7 +23,7 @@ paths:
       tags:
         - Auth
       summary: Registrar novo owner
-      description: Cria uma nova conta de owner no sistema
+      description: Só cria a primeira conta. Depois que existe um owner, responde sempre 403.
       security: []
       requestBody:
         required: true
@@ -116,6 +116,16 @@ paths:
                   error:
                     type: string
                     example: "Email já está em uso"
+        "403":
+          description: Cadastro fechado, porque já existe um owner
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Cadastro fechado"
         "500":
           description: Erro interno do servidor
           content:

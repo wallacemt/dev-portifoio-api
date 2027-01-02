@@ -31,6 +31,9 @@ export class AuthService {
    async registerOwner(
     ownerData: OwnerDataRequest
   ): Promise<OwnerDataResponse> {
+    // Toda conta vê o painel inteiro, inclusive as stacks da VPS: o cadastro só serve para a primeira instalação.
+    // Antes de qualquer outra checagem, para não revelar se o e-mail existe.
+    if (await this.ownerRepository.exists()) throw new Exception('Cadastro fechado', 403);
     if (!ownerData) throw new Exception('Owner data e requerido!', 400);
     const owner = await this.ownerRepository.findByEmail(ownerData.email);
     if (owner) throw new Exception('Email ja cadastrado!', 409);

@@ -18,6 +18,9 @@ export class OwnerRepository {
       },
     });
   }
+  async exists() {
+    return (await prisma.owner.findFirst({ select: { id: true } })) !== null;
+  }
   async findById(id: string) {
     return await prisma.owner.findFirst({
       where: {
