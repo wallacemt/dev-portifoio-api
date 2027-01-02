@@ -153,6 +153,10 @@ paths:
                   type: string
                   example: "123456"
                   description: "Senha do owner"
+                turnstileToken:
+                  type: string
+                  maxLength: 2048
+                  description: "Token do Cloudflare Turnstile (action `owner-login`), de uso único. Exigido só quando a API tem `TURNSTILE_SECRET_KEY`."
       responses:
         "200":
           description: Login realizado com sucesso
@@ -178,6 +182,19 @@ paths:
                   error:
                     type: string
                     example: "Owner não encontrado!"
+        "403":
+          description: Verificação do Turnstile ausente ou recusada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Verificação de segurança recusada. Tente de novo."
+                  code:
+                    type: string
+                    example: "captcha"
         "500":
           description: Erro interno do servidor
           content:

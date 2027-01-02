@@ -1,8 +1,10 @@
 import { type Request, type Response, Router } from 'express';
+import { turnstilePolice } from '../middleware/turnstilePolice';
 import { AuthService } from '../services/authService';
 
 import type { OwnerDataRequest, OwnerDataResponse } from '../types/owner';
 import errorFilter from '../utils/isCustomError';
+import { TURNSTILE_ACTIONS } from '../utils/turnstile';
 /**
  * @swagger
  * tags:
@@ -20,7 +22,7 @@ export class AuthController {
 
   private routes() {
     this.router.post('/register', this.registerOwner.bind(this));
-    this.router.post('/login', this.login.bind(this));
+    this.router.post('/login', turnstilePolice(TURNSTILE_ACTIONS.ownerLogin), this.login.bind(this));
     this.router.get('/', (_req, res) => {
       res.json({ message: 'Bem vindo(a)!' });
     });

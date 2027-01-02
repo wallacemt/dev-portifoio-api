@@ -63,6 +63,7 @@ const envSchema = z.object({
   /** A rádio é outro app: o MCP lê e corrige as músicas pela rota de integração dela. */
   RADIO_API_URL: z.string().default("http://rt-radio-api:8090/api"),
   RADIO_INTEGRATION_TOKEN: z.string().optional(),
+  // Turnstile (a chave vale para os contatos e a entrada do painel). Sem ela, a entrada não exige verificação.
   // Leads (ADR-04/ADR-19). Sem as três chaves, /leads responde 503 e nada é
   // gravado em claro — o resto da API continua no ar.
   TURNSTILE_SECRET_KEY: z.string().optional(),
