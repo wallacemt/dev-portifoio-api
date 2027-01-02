@@ -139,5 +139,9 @@ async function loadOverview(ownerId: string) {
 
 export async function getOperationsOverview(ownerId: string, refresh: boolean) {
   if (!OBJECT_ID.test(ownerId)) throw new Exception("ID de owner inválido", 400);
-  return await cachedJson(`operations:overview:${ownerId}`, CACHE_SECONDS, () => loadOverview(ownerId), refresh);
+  const overview = await cachedJson(`operations:overview:${ownerId}`, CACHE_SECONDS, () => loadOverview(ownerId), refresh);
+  // Fora do cache: ligar ou desligar "ignorar" vale na leitura seguinte.
+  const ignored = await prisma.project.findMany({ where: { ownerId, ignoreAttention: true }, select: { id: true } });
+  const ignoredIds = new Set(ignored.map(({ id }) => id));
+  return { ...overview, projects: overview.projects.map((project) => ({ ...project, ignored: ignoredIds.has(project.id) })) };
 }

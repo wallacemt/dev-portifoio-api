@@ -9,7 +9,7 @@ import { Exception } from "../utils/exception";
 import errorFilter from "../utils/isCustomError";
 import { analyticsRangeSchema } from "../validations/analyticsValidation";
 import { parseBody, projectCaptureSchema, projectUmamiSchema } from "../validations/projectInsightsValidation";
-import { projectFilterSchema } from "../validations/projectValidation";
+import { projectAttentionSchema, projectFilterSchema } from "../validations/projectValidation";
 
 /**
  * @swagger
@@ -41,6 +41,7 @@ export class ProjectController {
     this.routerPrivate.put("/:id/update", this.update.bind(this));
     this.routerPrivate.delete("/:id/delete", this.delete.bind(this));
     this.routerPrivate.put("/:id/handle-activate", this.handleActivate.bind(this));
+    this.routerPrivate.put("/:id/attention", this.setAttention.bind(this));
     this.routerPrivate.get("/github/repos", this.getGithubRepos.bind(this));
     this.routerPrivate.get("/github/readme", this.getGithubReadme.bind(this));
     this.routerPrivate.get("/github/suggest", this.getGithubSuggestion.bind(this));
@@ -107,6 +108,14 @@ export class ProjectController {
     try {
       const project = await this.projectService.handleActivateOrDesactivateProject(req.params.id || "", req.userId);
       res.status(200).json({ message: "Projeto atualizado com sucesso", project });
+    } catch (error) {
+      errorFilter(error, res);
+    }
+  }
+  async setAttention(req: Request, res: Response) {
+    try {
+      const { ignore } = parseBody(projectAttentionSchema, req.body ?? {});
+      res.status(200).json(await this.projectService.setIgnoreAttention(req.params.id || "", req.userId, ignore));
     } catch (error) {
       errorFilter(error, res);
     }

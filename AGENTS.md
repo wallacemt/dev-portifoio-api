@@ -51,6 +51,8 @@ bun run worker
 - **Autorização:** rota privada usa `AuthPolice`. Confira também se o registro pertence a `req.userId`.
 - **Variável nova:** entra em `src/env.ts` e em `.env.example`. As opcionais usam `optionalText`, porque o Portainer envia texto vazio quando não há valor. Integração sem credencial fica desligada, sem derrubar a API.
 - **Operações:** `GET /operations/private/overview` lê a infraestrutura (hoje o Portainer, por `CMS_API_URL`, `CMS_API_KEY` e `CMS_ENVIRONMENT_ID`) e o Alertmanager quando configurados. `stackName`, `containerNames` e `healthUrl` ficam nas rotas privadas de projetos.
+- **Traduções com falha:** `GET /translations/private` e `POST /translations/private/retry` alimentam a tela do painel. Item sem texto traduzível não entra na fila. O `lastError` guarda só o código do motivo (`quota`, `not_configured`, `invalid_response`, `unavailable`).
+- **Projeto ignorado** (`ignoreAttention`): sai dos avisos do painel. Grave só por `PUT /projects/private/:id/attention`, que não muda `lastUpdate`, captura nem tradução; nunca sai nas rotas públicas.
 - **Preço dos serviços:** em português vale o preço em reais; nos outros idiomas, `priceMinUsd`/`priceMaxUsd`, próprios e não convertidos (sem os dois, fica em reais). Banco já existente: `bun run src/prisma/fillServiceUsdPrices.ts` só simula; `--aplicar` grava.
 - **Cache:** use `cachedJson`. Redis fora do ar nunca pode derrubar uma leitura.
 - **Texto fixo da interface:** a chave precisa existir nos 8 arquivos de `src/i18n/`; um teste compara todos com `pt.json`.

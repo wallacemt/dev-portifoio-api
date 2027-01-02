@@ -3,7 +3,7 @@ import { prisma } from "../prisma/prismaClient";
 import { TranslationService } from "../services/aiService";
 import { devDebugger } from "../utils/devDebugger";
 import { QuotaManager } from "../utils/quotaManager";
-import { canTranslate, type EntityName, pickTranslatableFields, sourceLanguageOf } from "./translatableFields";
+import { canTranslate, type EntityName, hasTranslatableText, pickTranslatableFields, sourceLanguageOf } from "./translatableFields";
 import { type TranslationRow, TranslationRepository } from "./translationRepository";
 
 const translationRepository = new TranslationRepository();
@@ -48,9 +48,9 @@ async function processOne(row: TranslationRow): Promise<"done" | "failed"> {
 
   try {
     const source = await findSource(entity, row.entityId);
-    if (!source) {
-      // Source record no longer exists — there's nothing left to translate;
-      // clear the orphaned row instead of retrying it forever.
+    if (!(source && hasTranslatableText(source.fields))) {
+      // Record gone or without text: nothing left to translate, so drop the rows
+      // instead of retrying them forever.
       await translationRepository.deleteForEntity(entity, row.entityId);
       return "done";
     }
@@ -62,9 +62,10 @@ async function processOne(row: TranslationRow): Promise<"done" | "failed"> {
     // content — checked directly rather than diffing the payload, since a
     // legitimately unchanged translation (e.g. `skill.title: "MySQL"`, a
     // proper noun) is a real success, not a no-op.
-    const { result, succeeded } = await translationService.translateObject(source.fields, row.language, source.language);
+    const { result, succeeded, failure } = await translationService.translateObject(source.fields, row.language, source.language);
     if (!succeeded) {
-      throw new Error("Translation did not succeed (quota exhausted, unconfigured, or model failure)");
+      // Só o código: a tela de traduções o explica em português.
+      throw new Error(failure ?? "unavailable");
     }
     await translationRepository.markDone(row.id, result as Record<string, unknown>);
     return "done";

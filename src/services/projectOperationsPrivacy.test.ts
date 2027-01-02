@@ -3,7 +3,7 @@ import { ProjectRepository } from "../repository/projectRepository";
 import { projectSchemaOptional } from "../validations/projectValidation";
 import { ProjectService } from "./projectService";
 
-const PRIVATE_FIELDS = /umamiWebsiteId|stackName|containerNames|healthUrl|privad[ao]|example.com\/health/;
+const PRIVATE_FIELDS = /umamiWebsiteId|stackName|containerNames|healthUrl|ignoreAttention|privad[ao]|example.com\/health/;
 
 it("mantém a configuração de operações fora da listagem pública", async () => {
   const ownerId = "685b41be6ba068f5fbe56d71";
@@ -29,6 +29,7 @@ it("mantém a configuração de operações fora da listagem pública", async ()
     stackName: "stack-privada",
     containerNames: ["container-privado"],
     healthUrl: "https://example.com/health",
+    ignoreAttention: true,
   };
   const find = spyOn(ProjectRepository.prototype, "findAllProjects").mockResolvedValue([project]);
   const count = spyOn(ProjectRepository.prototype, "countProjects").mockResolvedValue(1);

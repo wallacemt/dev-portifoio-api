@@ -161,6 +161,7 @@ model project {
   stackName       String?
   containerNames  String[]  @default([])
   healthUrl       String?
+  ignoreAttention Boolean? // fora dos avisos do painel; ausente = avisa
   ownerId         String
   createdAt       DateTime  @default(now())
 }

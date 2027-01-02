@@ -22,6 +22,7 @@ import { SkillController } from "./controllers/skillController";
 import { StatusController } from "./controllers/statusController";
 import { startLeadNotifier } from "./notifications/leadNotifier";
 import { TimelineController } from "./controllers/timelineController";
+import { TranslationController } from "./controllers/translationController";
 import { UploadController } from "./controllers/uploadController";
 import { UtilisController } from "./controllers/utilisController";
 import { swaggerSpec } from "./docs/swaggerConfiguration";
@@ -75,6 +76,7 @@ class App {
     this.app.use("/services", new ServicesOwnerController().routerPublic);
     this.app.use("/analytics/private", new AnalyticsController().routerPrivate);
     this.app.use("/operations/private", new OperationsController().routerPrivate);
+    this.app.use("/translations/private", new TranslationController().routerPrivate);
     this.app.use("/utilis", new UtilisController().routerPublic);
     this.app.use(
       "/docs",

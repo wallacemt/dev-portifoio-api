@@ -4,6 +4,7 @@ import { prisma } from "../prisma/prismaClient";
 import { devDebugger } from "../utils/devDebugger";
 import {
   type EntityName,
+  hasTranslatableText,
   pickTranslatableFields,
   sourceLanguageOf,
   targetLanguages,
@@ -82,6 +83,11 @@ export async function runBackfill(options: BackfillOptions = {}): Promise<Backfi
     for (const record of records) {
       result.scanned++;
       const id = record.id as string;
+      if (!hasTranslatableText(pickTranslatableFields(entity, record))) {
+        //biome-ignore lint/nursery/noAwaitInLoop: one-off sequential scan, not a hot path
+        await translationRepository.deleteForEntity(entity, id);
+        continue;
+      }
       const sourceHash = hashTranslatableSubset(entity, record);
 
       for (const language of targetLanguages(env.SUPPORTED_LANGUAGES, sourceLanguageOf(entity, record))) {

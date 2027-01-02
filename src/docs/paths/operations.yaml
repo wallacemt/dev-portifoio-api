@@ -42,8 +42,9 @@ paths:
                       allOf:
                         - $ref: "#/components/schemas/Operation"
                         - type: object
-                          required: [id, title, stackName]
+                          required: [id, title, stackName, ignored]
                           properties:
+                            ignored: { type: boolean, description: Projeto fora dos avisos do painel. }
                             id: { type: string }
                             title: { type: string }
                             stackName: { type: string, nullable: true }
