@@ -26,6 +26,7 @@ const fakeProject = {
   stackName: "private-stack",
   containerNames: ["private-container"],
   healthUrl: "https://example.com/private-health",
+  ignoreAttention: null,
   ownerId: "owner-1",
   createdAt: new Date("2026-01-01"),
 };

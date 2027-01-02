@@ -1,0 +1,93 @@
+paths:
+  /translations/private:
+    get:
+      tags: [Translations]
+      summary: Traduções com falha, agrupadas por item, e quantas estão na fila
+      description: |
+        Só itens do dono autenticado. Avaliações saem sem nome, texto ou link.
+        `reason` diz o que houve; `gone` (item apagado ou fora do site) e `no_text`
+        não voltam para a fila: tentar de novo apenas limpa o aviso.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pending, items]
+                properties:
+                  pending: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [entity, entityId, name, languages, failedAt, reason, ignored]
+                      properties:
+                        entity: { type: string }
+                        entityId: { type: string }
+                        name: { type: string }
+                        languages: { type: array, items: { type: string } }
+                        failedAt: { type: string, format: date-time }
+                        reason:
+                          type: string
+                          enum: [quota, not_configured, invalid_response, unavailable, unknown, no_text, gone]
+                        ignored: { type: boolean, description: Projeto marcado para ficar fora dos avisos. }
+          description: Falhas e fila
+        "401":
+          description: Autenticação exigida
+  /translations/private/retry:
+    post:
+      tags: [Translations]
+      summary: Devolve falhas para a fila (um item ou todas)
+      description: Sem corpo, vale para todas. O worker processa a fila a cada 30 segundos.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity: { type: string }
+                entityId: { type: string }
+      responses:
+        "200":
+          description: "`{ queued, resolved }`: traduções recolocadas na fila e avisos limpos"
+        "400":
+          description: Corpo inválido
+        "401":
+          description: Autenticação exigida
+        "404":
+          description: O item não tem falha
+  /projects/private/{id}/attention:
+    put:
+      tags: [Projects]
+      summary: Tira um projeto dos avisos do painel, ou volta a avisar
+      description: Grava só essa marca; não altera a data de atualização, capturas nem traduções, e o site não muda.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ignore]
+              properties:
+                ignore: { type: boolean }
+      responses:
+        "200":
+          description: "`{ id, ignoreAttention }`"
+        "400":
+          description: Corpo inválido
+        "401":
+          description: Autenticação exigida
+        "404":
+          description: Projeto não encontrado

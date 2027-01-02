@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000;
 const notificationDetails = {
   new_leads: { severity: "info", title: "Contatos novos", href: "/owner/leads" },
   pending_reviews: { severity: "info", title: "Avaliações pendentes", href: "/owner/reviews" },
-  failed_translations: { severity: "error", title: "Traduções com falha", href: "/owner/integrations" },
+  failed_translations: { severity: "error", title: "Traduções com falha", href: "/owner/translations" },
   failed_lead_notifications: { severity: "error", title: "Avisos de contato com falha", href: "/owner/leads" },
   overdue_certifications: { severity: "warning", title: "Certificações com prazo vencido", href: "/owner/education" },
   pricing_review_due: { severity: "warning", title: "Revisão de preços pendente", href: "/owner/account" },
@@ -17,6 +17,13 @@ const notificationDetails = {
 type NotificationType = keyof typeof notificationDetails;
 
 export class AdminOverviewService {
+  /** Falhas e fila de projetos ignorados não entram nos avisos. */
+  private async translationFilter(ownerId: string, status: "pending" | "failed") {
+    const ignored = await prisma.project.findMany({ where: { ownerId, ignoreAttention: true }, select: { id: true } });
+    if (!ignored.length) return { status };
+    return { status, OR: [{ entity: { not: "project" } }, { entityId: { notIn: ignored.map(({ id }) => id) } }] };
+  }
+
   private async getPendingWork(ownerId: string) {
     const [owner, newLeads, pendingReviews, certifications, failedTranslations] = await Promise.all([
       prisma.owner.findUnique({ where: { id: ownerId }, select: { tagline: true, manifesto: true, availability: true, pricing: true } }),
@@ -26,7 +33,9 @@ export class AdminOverviewService {
         where: { ownerId },
         select: { id: true, title: true, status: true, targetDate: true, expirationDate: true },
       }),
-      prisma.translation.aggregate({ where: { status: "failed" }, _count: true, _max: { updatedAt: true } }),
+      this.translationFilter(ownerId, "failed").then((where) =>
+        prisma.translation.aggregate({ where, _count: true, _max: { updatedAt: true } })
+      ),
     ]);
     const now = new Date();
     const overdueCertifications = certifications.filter(
@@ -41,13 +50,13 @@ export class AdminOverviewService {
       this.getPendingWork(ownerId),
       prisma.project.findMany({
         where: { ownerId },
-        select: { id: true, title: true, activate: true, deployment: true, screenshots: true, umamiWebsiteId: true },
+        select: { id: true, title: true, activate: true, deployment: true, screenshots: true, umamiWebsiteId: true, ignoreAttention: true },
         orderBy: { createdAt: "desc" },
       }),
-      prisma.translation.count({ where: { status: "pending" } }),
+      this.translationFilter(ownerId, "pending").then((where) => prisma.translation.count({ where })),
     ]);
     const pick = <T extends { id: string; title: string }>(rows: T[]) => rows.map(({ id, title }) => ({ id, title }));
-    const active = projects.filter(({ activate }) => activate);
+    const active = projects.filter(({ activate, ignoreAttention }) => activate && !ignoreAttention);
     const published = active.filter(({ deployment }) => deployment);
     const heroFields = ["tagline", "manifesto", "availability"] as const;
 
@@ -56,7 +65,8 @@ export class AdminOverviewService {
       pendingReviews: work.pendingReviews._count,
       projects: {
         total: projects.length,
-        active: active.length,
+        active: projects.filter(({ activate }) => activate).length,
+        ignored: pick(projects.filter(({ ignoreAttention }) => ignoreAttention)),
         withoutDeployment: pick(active.filter(({ deployment }) => !deployment)),
         withoutScreenshots: pick(active.filter(({ screenshots }) => screenshots.length === 0)),
         withoutMetrics: isUmamiConfigured() ? pick(published.filter(({ umamiWebsiteId }) => !umamiWebsiteId)) : [],

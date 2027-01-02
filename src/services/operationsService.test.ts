@@ -96,7 +96,7 @@ function mockRequests(portainerAvailable = true) {
 }
 
 function mockProjects() {
-  const findMany = mock((_input: Prisma.projectFindManyArgs) => Promise.resolve(projects));
+  const findMany = mock((input: Prisma.projectFindManyArgs) => Promise.resolve(input.where?.ignoreAttention ? [] : projects));
   Object.assign(prisma.project, { findMany });
   return findMany;
 }
@@ -134,6 +134,7 @@ describe("panorama de operações", () => {
         missingContainers: [],
         containers: [{ names: ["web"], stackName: "api", state: "running" }],
         alerts: [{ name: "FilaAlta", severity: "warning", startsAt }],
+        ignored: false,
       });
       expect(overview.projects[1]?.status).toBe("unknown");
       expect(overview.unassignedStacks.map(({ name }) => name)).toEqual(["infra"]);

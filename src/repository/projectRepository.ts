@@ -34,6 +34,10 @@ export class ProjectRepository {
       data: { ...project },
     });
   }
+  async setIgnoreAttention(projectId: string, ownerId: string, ignoreAttention: boolean) {
+    const { count } = await prisma.project.updateMany({ where: { id: projectId, ownerId }, data: { ignoreAttention } });
+    return count;
+  }
   async deleteProject(projectId: string) {
     return await prisma.project.delete({ where: { id: projectId } });
   }

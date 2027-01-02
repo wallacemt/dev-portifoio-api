@@ -88,6 +88,7 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Project PUT /:id/update": tool("update_project"),
   "Project DELETE /:id/delete": DELETION,
   "Project PUT /:id/handle-activate": tool("set_project_visibility"),
+  "Project PUT /:id/attention": tool("set_project_attention"),
   "Project GET /github/repos": tool("list_github_repos"),
   "Project GET /github/readme": tool("get_github_repo"),
   "Project GET /github/suggest": tool("get_github_repo"),
@@ -107,6 +108,9 @@ export const MCP_COVERAGE: Record<string, Coverage> = {
   "Skill DELETE /:id/delete": DELETION,
 
   "Status GET /": INFRA,
+
+  "Translation GET /": tool("get_translation_status"),
+  "Translation POST /retry": skip("Reprocessar traduções com falha só no painel admin"),
 
   "Upload POST /single": tool("upload_image"),
   "Upload POST /multiple": tool("upload_image"),

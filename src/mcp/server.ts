@@ -179,7 +179,7 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
     prisma.project.findMany({
       where: { ownerId },
       orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, description: true, techs: true, deployment: true, landing: true, activate: true, umamiWebsiteId: true },
+      select: { id: true, title: true, description: true, techs: true, deployment: true, landing: true, activate: true, ignoreAttention: true, umamiWebsiteId: true },
     })
   );
   tool("get_project", { title: "Ver projeto completo", input: z.object({ id: objectId }) }, ({ id }) =>
@@ -369,6 +369,11 @@ export function createMcpServer({ ownerId, scope, leads: canReadLeads }: McpIden
       if (activate !== visible) await projects.handleActivateOrDesactivateProject(id, ownerId);
       return { id, visible };
     }
+  );
+  tool(
+    "set_project_attention",
+    { title: "Ignorar ou voltar a avisar um projeto no painel", input: z.object({ id: objectId, ignore: z.boolean() }), write: true },
+    ({ id, ignore }) => projects.setIgnoreAttention(id, ownerId, ignore)
   );
   tool(
     "update_radio_track",

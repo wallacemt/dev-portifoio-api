@@ -77,9 +77,13 @@ function supportsJsonMode(model: string): boolean {
 // identical across languages (e.g. `skill.title: "MySQL"`, a proper noun a
 // correct translation leaves unchanged) — worker.ts now reads this flag
 // directly instead of guessing from the output.
+export const TRANSLATION_FAILURES = ["quota", "not_configured", "invalid_response", "unavailable"] as const;
+export type TranslationFailure = (typeof TRANSLATION_FAILURES)[number];
+
 interface TranslateOutcome {
   result: object;
   succeeded: boolean;
+  failure?: TranslationFailure;
 }
 
 class OpenRouterError extends Error {
@@ -89,6 +93,15 @@ class OpenRouterError extends Error {
     this.name = "OpenRouterError";
     this.status = status;
   }
+}
+
+/** Distingue o que o dono pode resolver: cota, configuração, resposta do modelo ou serviço fora. */
+function classifyFailure(error: unknown): TranslationFailure {
+  const { status, message = "" } = (error ?? {}) as { status?: number; message?: string };
+  if (status === 429 || /quota|Too Many Requests/i.test(message)) return "quota";
+  if (status === 401 || status === 403 || status === 404) return "not_configured";
+  if (error instanceof JsonExtractionError || /shape|Resposta vazia/.test(message)) return "invalid_response";
+  return "unavailable";
 }
 
 export class TranslationService {
@@ -222,13 +235,13 @@ export class TranslationService {
     // callers) and is never confused with a genuine provider error.
     if (!TranslationService.isConfigured()) {
       devDebugger("OPENROUTER_API_KEY não configurada — pulando tradução e retornando objeto original", undefined, "warn");
-      return { result: obj, succeeded: false };
+      return { result: obj, succeeded: false, failure: "not_configured" };
     }
 
     const canMakeRequest = !TranslationService.usesOpenRouter() || await QuotaManager.canMakeRequest();
     if (!canMakeRequest) {
       devDebugger("Cannot make AI API request due to quota limits. Returning original object.", undefined, "warn");
-      return { result: obj, succeeded: false };
+      return { result: obj, succeeded: false, failure: "quota" };
     }
 
     const model = await TranslationService.resolveModel();
@@ -257,6 +270,7 @@ export class TranslationService {
 
       const translatedChunks: object[] = [];
       let anySucceeded = false;
+      let failure: TranslationFailure | undefined;
 
       for (let i = 0; i < chunks.length; i++) {
         const chunk = chunks[i];
@@ -277,6 +291,7 @@ export class TranslationService {
         if (!canMakeRequest) {
           devDebugger(`Cannot translate chunk ${i + 1}, quota exceeded. Using original chunk.`, undefined, "warn");
           translatedChunks.push(chunk);
+          failure = "quota";
           continue;
         }
 
@@ -284,12 +299,14 @@ export class TranslationService {
         const chunkPrompt = this.buildTranslationPrompt(JSON.stringify(chunk), language, sourceLang);
 
         try {
-          const { result: translatedChunk, succeeded } = await this.translateWithRetry(chunkPrompt, chunkCacheKey, chunk);
+          const { result: translatedChunk, succeeded, failure: chunkFailure } = await this.translateWithRetry(chunkPrompt, chunkCacheKey, chunk);
+          failure = chunkFailure ?? failure;
           translatedChunks.push(translatedChunk);
           anySucceeded ||= succeeded;
         } catch (error) {
           devDebugger(`Failed to translate chunk ${i + 1}, using original:`, error, "warn");
           translatedChunks.push(chunk);
+          failure = classifyFailure(error);
         }
 
         if (i < chunks.length - 1) await TranslationService.delay(500);
@@ -300,10 +317,10 @@ export class TranslationService {
       await TranslationCache.set(finalCacheKey, mergedResult);
 
       devDebugger(`Successfully translated large object with ${chunks.length} chunks`);
-      return { result: mergedResult, succeeded: anySucceeded };
+      return { result: mergedResult, succeeded: anySucceeded, failure };
     } catch (error) {
       devDebugger("Error translating large object:", error, "error");
-      return { result: obj, succeeded: false };
+      return { result: obj, succeeded: false, failure: classifyFailure(error) };
     }
   }
 
@@ -327,11 +344,13 @@ export class TranslationService {
   ): Promise<TranslateOutcome> {
     const result: Record<string, unknown> = {};
     let anySucceeded = false;
+    let failure: TranslationFailure | undefined;
 
     for (const [key, value] of Object.entries(obj)) {
       if (typeof value === "string" && value.trim()) {
         // biome-ignore lint/nursery/noAwaitInLoop: fields translated sequentially, same reasoning as the chunk loop above
-        const { value: translated, succeeded } = await this.translateField(value, language, sourceLang, model);
+        const { value: translated, succeeded, failure: fieldFailure } = await this.translateField(value, language, sourceLang, model);
+        failure = fieldFailure ?? failure;
         result[key] = translated;
         anySucceeded ||= succeeded;
         continue;
@@ -345,7 +364,8 @@ export class TranslationService {
             continue;
           }
           // biome-ignore lint/nursery/noAwaitInLoop: array elements translated sequentially, same reasoning as the chunk loop above
-          const { value: translated, succeeded } = await this.translateField(item, language, sourceLang, model);
+          const { value: translated, succeeded, failure: itemFailure } = await this.translateField(item, language, sourceLang, model);
+          failure = itemFailure ?? failure;
           translatedArray.push(translated);
           anySucceeded ||= succeeded;
         }
@@ -356,7 +376,7 @@ export class TranslationService {
       result[key] = value;
     }
 
-    if (!anySucceeded) return { result: obj, succeeded: false };
+    if (!anySucceeded) return { result: obj, succeeded: false, failure };
 
     await TranslationCache.set(cacheKey, result);
     return { result, succeeded: true };
@@ -367,14 +387,15 @@ export class TranslationService {
     language: string,
     sourceLang: string,
     model: string,
-  ): Promise<{ value: string; succeeded: boolean }> {
+  ): Promise<{ value: string; succeeded: boolean; failure?: TranslationFailure }> {
     const MAX_FIELD_ATTEMPTS = 2;
+    let failure: TranslationFailure | undefined;
     for (let attempt = 1; attempt <= MAX_FIELD_ATTEMPTS; attempt++) {
       //biome-ignore lint: this necessary check is the same as the one in translateObject, but we need to check again here because this method can be called independently for each field.
       const canMakeRequest = !TranslationService.usesOpenRouter() || await QuotaManager.canMakeRequest();
       if (!canMakeRequest) {
         devDebugger("Cannot make AI API request due to quota limits. Keeping original field.", undefined, "warn");
-        return { value: text, succeeded: false };
+        return { value: text, succeeded: false, failure: "quota" };
       }
 
       try {
@@ -386,11 +407,12 @@ export class TranslationService {
       } catch (error) {
         const isQuotaError = TranslationService.isQuotaError(error as { status?: number; message?: string });
         QuotaManager.recordFailure(isQuotaError);
+        failure = classifyFailure(error);
         devDebugger(`Field translation attempt ${attempt} failed`, error, "warn");
         if (attempt < MAX_FIELD_ATTEMPTS) continue;
       }
     }
-    return { value: text, succeeded: false };
+    return { value: text, succeeded: false, failure };
   }
 
   /**
@@ -553,7 +575,7 @@ ${jsonString}
 
         if (attempt === TranslationService.MAX_RETRIES) {
           devDebugger("Quota exceeded, returning original object", originalObj, "warn");
-          return { result: originalObj, succeeded: false };
+          return { result: originalObj, succeeded: false, failure: "quota" };
         }
 
         const backoffDelay = TranslationService.BASE_DELAY * 2 ** (attempt - 1);
@@ -563,7 +585,7 @@ ${jsonString}
     }
 
     devDebugger("Erro final após retries, retornando original", lastError, "error");
-    return { result: originalObj, succeeded: false };
+    return { result: originalObj, succeeded: false, failure: classifyFailure(lastError) };
   }
 
   static async clearCache(): Promise<void> {

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { env } from "../env";
 import { devDebugger } from "../utils/devDebugger";
-import { canTranslate, type EntityName, pickTranslatableFields, sourceLanguageOf, targetLanguages } from "./translatableFields";
+import { canTranslate, type EntityName, hasTranslatableText, pickTranslatableFields, sourceLanguageOf, targetLanguages } from "./translatableFields";
 import { TranslationRepository } from "./translationRepository";
 
 const translationRepository = new TranslationRepository();
@@ -41,6 +41,8 @@ export async function enqueueTranslation(
 ): Promise<void> {
   try {
     if (!canTranslate(entity, source)) return;
+    // Também apaga a tradução antiga de um texto que foi esvaziado e as falhas que ele deixou.
+    if (!hasTranslatableText(pickTranslatableFields(entity, source))) return await removeTranslations(entity, entityId);
     const sourceHash = hashTranslatableSubset(entity, source);
 
     await withTimeout(

@@ -54,6 +54,8 @@ export const projectSchema = z.object({
 });
 export const projectSchemaOptional = projectSchema.partial();
 
+export const projectAttentionSchema = z.object({ ignore: z.boolean({ message: "Informe ignore como true ou false" }) });
+
 export const projectFilterSchema = z.object({
   page: z
     .string()

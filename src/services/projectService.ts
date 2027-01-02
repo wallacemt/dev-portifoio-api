@@ -95,7 +95,7 @@ export class ProjectService {
     }>("project", language);
     const texts = { title: projectTexts.title, description: projectTexts.description };
     const projectsFinalForm = await Promise.all(
-      projects.map(async ({ umamiWebsiteId: _umami, stackName: _stack, containerNames: _containers, healthUrl: _health, ...project }) => {
+      projects.map(async ({ umamiWebsiteId: _umami, stackName: _stack, containerNames: _containers, healthUrl: _health, ignoreAttention: _ignored, ...project }) => {
         const skills = await this.projectRepository.findHabilitiesWhereProject(project.id, ownerId);
         const reorderedScreenshots = [
           optimizeCloudinary(project.previewImage),
@@ -205,6 +205,13 @@ export class ProjectService {
       throw new Exception("Projeto não encontrado", 404);
     }
     return await this.projectRepository.handleActivateOrDesactivate(projectId);
+  }
+
+  /** Escreve só a marca: nada de `lastUpdate`, captura ou tradução, que mudariam o que o visitante vê. */
+  async setIgnoreAttention(projectId: string, ownerId: string, ignore: boolean) {
+    const count = /^[a-f\d]{24}$/i.test(projectId) ? await this.projectRepository.setIgnoreAttention(projectId, ownerId, ignore) : 0;
+    if (!count) throw new Exception("Projeto não encontrado", 404);
+    return { id: projectId, ignoreAttention: ignore };
   }
 
   async getAllTechs(ownerId: string) {

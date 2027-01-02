@@ -74,3 +74,8 @@ export function pickTranslatableFields(entity: EntityName, source: Record<string
   }
   return picked;
 }
+
+/** Sem texto não há o que mandar à IA: um objeto vazio volta como falha. */
+export function hasTranslatableText(fields: Record<string, unknown>): boolean {
+  return Object.values(fields).some((value) => [value].flat().some((item) => typeof item === "string" && item.trim() !== ""));
+}

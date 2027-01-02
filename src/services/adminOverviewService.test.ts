@@ -89,7 +89,7 @@ it("agrupa avaliações pendentes do dono", async () => {
 it("agrupa traduções com falha pela atualização mais recente", async () => {
   aggregateTranslations.mockResolvedValue(updated(recent, 3));
   expect(await service.getNotifications(ownerId)).toMatchObject([
-    { type: "failed_translations", severity: "error", count: 3, date: recent.toISOString(), href: "/owner/integrations" },
+    { type: "failed_translations", severity: "error", count: 3, date: recent.toISOString(), href: "/owner/translations" },
   ]);
   expect(aggregateTranslations).toHaveBeenCalledWith({ where: { status: "failed" }, _count: true, _max: { updatedAt: true } });
 });
